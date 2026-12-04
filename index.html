@@ -62,7 +62,7 @@
   </div>
  
   <!-- ====== 畫面：對話聊天介面 ====== -->
-  <div id="screen-chat" class="hidden flex-1 flex flex-col h-[100dvh] overflow-hidden fade-in">
+  <div id="screen-chat" class="hidden flex-none flex flex-col h-[100dvh] overflow-hidden fade-in">
     <div class="bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3 flex items-center justify-between shrink-0">
       <div class="flex items-center gap-2.5">
         <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center text-white font-bold text-xs">A</div>
@@ -73,7 +73,7 @@
       </div>
     </div>
  
-    <div id="chat-messages" class="flex-1 overflow-y-auto app-scroll p-4 space-y-3">
+    <div id="chat-messages" class="flex-1 min-h-0 overflow-y-auto app-scroll p-4 space-y-3">
       <div id="scroll-anchor-top" class="h-px"></div>
       <div class="bg-indigo-50 border border-indigo-100 rounded-2xl p-3 text-center">
         <span class="text-[10px] font-bold text-indigo-600 bg-white px-2 py-0.5 rounded-full border border-indigo-200">情境設定</span>
@@ -158,12 +158,12 @@
   </div>
  
   <!-- ====== 畫面：正式問卷（正式施測版；題目定義於 survey.js） ====== -->
-  <div id="screen-survey" class="hidden flex-1 flex flex-col h-[100dvh] overflow-hidden fade-in">
+  <div id="screen-survey" class="hidden flex-none flex flex-col h-[100dvh] overflow-hidden fade-in">
     <div class="bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3 shrink-0">
       <p class="text-sm font-bold text-slate-900 leading-tight">整體問卷</p>
       <p id="survey-progress" class="text-[11px] text-slate-400"></p>
     </div>
-    <div id="survey-scroll" class="flex-1 overflow-y-auto app-scroll p-4">
+    <div id="survey-scroll" class="relative flex-1 min-h-0 overflow-y-auto app-scroll p-4">
       <!-- 轉場說明 -->
       <div id="survey-intro" class="space-y-4">
         <div class="bg-white border border-slate-200 rounded-2xl p-4 text-sm text-slate-700 leading-relaxed">
@@ -484,15 +484,13 @@ function renderStep(stepIdx){
 }
 const evalOpenedForStep = {};
  
-// 捲動到對話最上方：多重保險，避免瀏覽器排版時機造成捲動失效
+// 捲動到對話最上方：對話區與整個頁面都回到頂端，讓受測者從第一則訊息開始往下閱讀。
+// 不使用 scrollIntoView，因為它會連帶捲動整個頁面，造成頁首被推出畫面。
 function scrollChatToTop(){
   const container = el("chat-messages");
-  const anchor = el("scroll-anchor-top");
   const doScroll = () => {
     container.scrollTop = 0;
-    if (anchor && anchor.scrollIntoView) {
-      anchor.scrollIntoView({ block: "start", inline: "nearest" });
-    }
+    window.scrollTo(0, 0);
   };
   doScroll();
   requestAnimationFrame(() => {
@@ -501,7 +499,7 @@ function scrollChatToTop(){
   setTimeout(doScroll, 60);
   setTimeout(doScroll, 200);
 }
- 
+
 function buildLikertRow(container){
   // 量尺點數預設為 7，若容器有 data-scale（例如意見回饋用 5 點量尺），則依該值建構
   const scale = parseInt(container.dataset.scale || "7", 10);
@@ -958,6 +956,7 @@ function renderSurveyPage(){
   el("btn-survey-prev").classList.toggle("invisible", surveyPageIdx === 0);
   el("btn-survey-next").textContent = surveyPageIdx === SURVEY_PAGES.length - 1 ? "送出問卷" : "下一頁";
   el("survey-scroll").scrollTop = 0;
+  window.scrollTo(0, 0);
   startPageTimer();
 }
  

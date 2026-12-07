@@ -2,228 +2,267 @@
 <html lang="zh-TW">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Aura 研究後台</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Aura 研究情境</title>
+<meta name="description" content="Aura 研究情境閱讀">
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   body{font-family:'Noto Sans TC',sans-serif;}
-  .app-scroll::-webkit-scrollbar{height:6px;width:6px;}
-  .app-scroll::-webkit-scrollbar-thumb{background:rgba(148,163,184,.5);border-radius:9999px;}
+  .app-scroll::-webkit-scrollbar{width:4px;}
+  .app-scroll::-webkit-scrollbar-thumb{background:rgba(148,163,184,.4);border-radius:9999px;}
+  .bubble-user{border-bottom-right-radius:4px!important;}
+  .bubble-aura{border-bottom-left-radius:4px!important;}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  .fade-in{animation:fadeIn .25s ease-out forwards;}
 </style>
 </head>
-<body class="bg-slate-100 min-h-screen">
-
-<!-- ====== 畫面：登入 ====== -->
-<div id="screen-login" class="min-h-screen flex items-center justify-center p-6">
-  <div class="bg-white rounded-2xl shadow-xl p-8 w-full max-w-sm text-center space-y-4">
-    <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center text-white text-xl font-extrabold">A</div>
-    <h1 class="text-lg font-bold text-slate-900">Aura 研究後台</h1>
-    <p class="text-xs text-slate-500">請使用管理員 Google 帳號登入</p>
-    <button id="btn-login" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm rounded-xl shadow-sm transition">
-      使用 Google 帳號登入
-    </button>
-    <p id="login-error" class="hidden text-xs text-rose-500"></p>
-  </div>
-</div>
-
-<!-- ====== 畫面：權限不足 ====== -->
-<div id="screen-forbidden" class="hidden min-h-screen flex items-center justify-center p-6">
-  <div class="bg-white rounded-2xl shadow-xl p-8 w-full max-w-sm text-center space-y-3">
-    <p class="text-sm text-slate-700">此帳號沒有後台存取權限。</p>
-    <p id="forbidden-email" class="text-xs text-slate-400"></p>
-    <button id="btn-logout-forbidden" class="text-xs text-indigo-600 underline">登出並切換帳號</button>
-  </div>
-</div>
-
-<!-- ====== 畫面：後台主畫面 ====== -->
-<div id="screen-dashboard" class="hidden min-h-screen">
-  <div class="bg-white border-b border-slate-200 px-5 py-3 flex items-center justify-between sticky top-0 z-10">
-    <div>
-      <h1 class="text-base font-bold text-slate-900">Aura 研究後台</h1>
-      <p id="current-user-email" class="text-[11px] text-slate-400"></p>
-    </div>
-    <button id="btn-logout" class="text-xs text-slate-500 hover:text-slate-700 border border-slate-200 rounded-lg px-3 py-1.5">登出</button>
-  </div>
-
-  <div class="max-w-5xl mx-auto p-5 space-y-5">
-
-    <!-- 篩選列 -->
-    <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center gap-3">
-      <div class="flex items-center gap-2">
-        <label class="text-xs font-semibold text-slate-600">階段</label>
-        <select id="filter-phase" class="text-xs border border-slate-200 rounded-lg px-2 py-1.5">
-          <option value="">全部</option>
-          <option value="pretest">前測 pretest</option>
-          <option value="main">正式 main</option>
-        </select>
-      </div>
-      <div class="flex items-center gap-2">
-        <label class="text-xs font-semibold text-slate-600">腳本版本</label>
-        <select id="filter-version" class="text-xs border border-slate-200 rounded-lg px-2 py-1.5">
-          <option value="">全部</option>
-        </select>
-      </div>
-      <div class="flex items-center gap-2">
-        <label class="text-xs font-semibold text-slate-600">施測批次</label>
-        <select id="filter-run" class="text-xs border border-slate-200 rounded-lg px-2 py-1.5">
-          <option value="">全部</option>
-        </select>
-      </div>
-      <button id="btn-refresh" class="ml-auto text-xs bg-slate-800 hover:bg-slate-900 text-white rounded-lg px-3 py-1.5">重新整理資料</button>
-      <button id="btn-export-csv" class="text-xs bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-3 py-1.5">匯出回覆 CSV</button>
-      <button id="btn-export-feedback-csv" class="text-xs bg-indigo-500 hover:bg-indigo-600 text-white rounded-lg px-3 py-1.5">匯出意見回饋 CSV</button>
-      <button id="btn-export-survey-csv" class="text-xs bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg px-3 py-1.5">匯出正式問卷 CSV</button>
-    </div>
-
-    <!-- 總覽統計 -->
-    <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 text-center">
-        <p class="text-[11px] text-slate-400">總受測人數</p>
-        <p id="stat-total-participants" class="text-2xl font-extrabold text-slate-900 mt-1">–</p>
-      </div>
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 text-center">
-        <p class="text-[11px] text-slate-400">已完成人數</p>
-        <p id="stat-completed" class="text-2xl font-extrabold text-emerald-600 mt-1">–</p>
-      </div>
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 text-center">
-        <p class="text-[11px] text-slate-400" title="獨立核對：實際擁有五筆不同互動類型回覆的受測者人數，理論上應等於「已完成人數」">有效完成人數</p>
-        <p id="stat-valid-completed" class="text-2xl font-extrabold text-emerald-700 mt-1">–</p>
-      </div>
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 text-center">
-        <p class="text-[11px] text-slate-400">總回覆筆數</p>
-        <p id="stat-total-records" class="text-2xl font-extrabold text-indigo-600 mt-1">–</p>
-      </div>
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 text-center">
-        <p class="text-[11px] text-slate-400">完成率</p>
-        <p id="stat-completion-rate" class="text-2xl font-extrabold text-slate-900 mt-1">–</p>
-      </div>
-    </div>
-    <p id="stat-mismatch-warning" class="hidden text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
-      至少一筆完成狀態與五段有效答案的核對結果不一致，請核對批次與明細。
+<body class="bg-slate-950 min-h-[100dvh] flex items-center justify-center p-0">
+ 
+<div class="relative w-full max-w-[460px] bg-slate-50 min-h-[100dvh] flex flex-col">
+ 
+  <!-- ====== 畫面：缺少代碼，拒絕進入 ====== -->
+  <div id="screen-noaccess" class="hidden flex-1 flex flex-col items-center justify-center p-8 text-center space-y-3">
+    <p class="text-sm text-slate-600 leading-relaxed">
+      無法進入施測，請確認您使用的是研究者提供的完整連結。
     </p>
-    <p id="stat-survey" class="text-xs text-slate-600 bg-white border border-slate-200 rounded-xl px-3 py-2"></p>
-    <p id="stat-age" class="text-xs text-slate-600 bg-white border border-slate-200 rounded-xl px-3 py-2 leading-relaxed"></p>
-
-    <!-- 各情境分派人數 -->
-    <div class="bg-white rounded-2xl border border-slate-200 p-4">
-      <p class="text-sm font-bold text-slate-800 mb-3">各生活主題分派人數</p>
-      <div id="group-balance-bar" class="flex gap-2"></div>
-    </div>
-
-    <!-- 各互動類型平均數 -->
-    <div class="bg-white rounded-2xl border border-slate-200 p-4 overflow-x-auto app-scroll">
-      <p class="text-sm font-bold text-slate-800 mb-3">各互動類型（T1–T5）平均評分</p>
-      <table class="w-full text-xs text-center min-w-[480px]">
-        <thead class="text-slate-400 border-b border-slate-200">
-          <tr>
-            <th class="py-1.5 text-left pl-1">類型</th>
-            <th>不安感 CREEP-T</th>
-            <th>感受性 EXP-MC</th>
-            <th>能動性 AGE-MC</th>
-            <th>筆數 N</th>
-          </tr>
-        </thead>
-        <tbody id="type-summary-body" class="divide-y divide-slate-100 font-mono"></tbody>
-      </table>
-    </div>
-
-    <!-- 完成時間與退出分布 -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 text-center flex flex-col justify-center">
-        <p class="text-[11px] text-slate-400">平均完成時間（已完成者）</p>
-        <p id="stat-avg-duration" class="text-2xl font-extrabold text-slate-900 mt-1">–</p>
-        <p class="text-[10px] text-slate-400 mt-1">自開始閱讀至送出最後一段評估</p>
-      </div>
-      <div class="bg-white rounded-2xl border border-slate-200 p-4">
-        <p class="text-sm font-bold text-slate-800 mb-2">中途退出之互動類型分布</p>
-        <div id="withdrawal-summary" class="grid grid-cols-5 gap-2 text-center"></div>
-        <p class="text-[10px] text-slate-400 mt-2">僅計入主動點擊「我想先停止參與」的受測者；未完成且非主動退出者（例如直接關閉分頁）不會被計入，不能直接視為各類型真正的流失率。</p>
-      </div>
-    </div>
-
-    <!-- 前測意見回饋 -->
-    <div class="bg-white rounded-2xl border border-slate-200 p-4">
-      <div class="flex items-center justify-between mb-3">
-        <p class="text-sm font-bold text-slate-800">前測意見回饋</p>
-        <span class="text-[11px] text-slate-400">僅 phase=pretest 之資料會寫入此集合</span>
-      </div>
-      <div id="feedback-list" class="space-y-3"></div>
-    </div>
-
-    <!-- 明細資料 -->
-    <div class="bg-white rounded-2xl border border-slate-200 p-4">
-      <div class="flex items-center justify-between mb-3">
-        <p class="text-sm font-bold text-slate-800">回覆明細</p>
-        <input id="detail-filter" type="text" placeholder="搜尋代碼..." class="text-xs border border-slate-200 rounded-lg px-2 py-1.5 w-40">
-      </div>
-      <div class="overflow-x-auto app-scroll">
-        <table class="w-full text-left text-[11px] min-w-[760px]">
-          <thead class="bg-slate-50 text-slate-400 sticky top-0">
-            <tr>
-              <th class="p-2">代碼</th>
-              <th class="p-2">階段</th>
-              <th class="p-2">版本</th>
-              <th class="p-2">批次</th>
-              <th class="p-2">主題</th>
-              <th class="p-2">順序組</th>
-              <th class="p-2">第幾段</th>
-              <th class="p-2">類型</th>
-              <th class="p-2">CREEP</th>
-              <th class="p-2">EXP</th>
-              <th class="p-2" title="Agency 操弄確認分數，非受測者年齡">AGENCY</th>
-              <th class="p-2">時間</th>
-            </tr>
-          </thead>
-          <tbody id="detail-body" class="divide-y divide-slate-100 font-mono"></tbody>
-        </table>
-      </div>
-    </div>
-
-    <section class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
-      <p class="text-sm font-bold text-slate-900">施測批次管理</p>
-      <p class="text-xs text-slate-600">開啟新批次會建立獨立的分派計數器。暫停招募只停止新分派，既有受測者仍可續填。</p>
-      <div class="flex flex-wrap items-center gap-2">
-        <select id="batch-phase" aria-label="施測階段" class="text-xs border rounded p-2"><option value="pretest">前測</option><option value="main">正式</option></select>
-        <input id="batch-run" aria-label="施測批次代碼" value="qa-v2" maxlength="40" class="text-xs border rounded p-2" placeholder="批次代碼">
-        <button id="btn-batch-create" class="text-xs bg-indigo-600 text-white rounded p-2">建立新批次</button>
-        <button id="btn-batch-close" class="text-xs bg-slate-700 text-white rounded p-2">暫停招募</button>
-        <button id="btn-batch-open" class="text-xs bg-slate-700 text-white rounded p-2">恢復招募</button>
-      </div>
-      <a id="batch-link" class="hidden text-xs text-indigo-700 underline" target="_blank" rel="noopener">開啟此批次施測頁</a>
-      <p id="batch-state" class="text-xs text-slate-600"></p>
-    </section>
-
-    <!-- 依代碼刪除單一受測者資料（供受測者申請刪除時使用） -->
-    <div class="bg-rose-50 border border-rose-200 rounded-2xl p-4 space-y-3">
-      <div>
-        <p class="text-sm font-bold text-rose-700">依代碼刪除單一受測者資料</p>
-        <p class="text-xs text-rose-600 mt-1">先在上方選定階段及批次。依研究核准的程序確認申請後再執行；六碼只供查找。此處只處理新版 Firestore 資料，不含外部問卷或已匯出的檔案。</p>
-      </div>
-      <div class="flex items-center gap-2">
-        <input id="single-delete-code" type="text" placeholder="輸入受測者識別代碼" class="text-xs border border-rose-200 rounded-lg px-2 py-1.5 flex-1">
-        <button id="btn-single-delete" class="text-xs bg-rose-600 hover:bg-rose-700 text-white rounded-lg px-3 py-2 font-semibold whitespace-nowrap">
-          刪除此批次的受測者資料
-        </button>
-      </div>
-    </div>
-
   </div>
+ 
+  <!-- ====== 畫面：載入中 ====== -->
+  <div id="screen-loading" class="flex-1 flex items-center justify-center">
+    <p class="text-xs text-slate-400">載入中…</p>
+  </div>
+ 
+  <!-- ====== 畫面：閱讀說明 ====== -->
+  <div id="screen-intro" class="hidden flex-1 flex flex-col justify-between p-6 fade-in">
+    <div class="space-y-4 my-auto">
+      <div class="text-center space-y-1">
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center text-white text-2xl font-extrabold">A</div>
+        <h1 class="text-lg font-bold text-slate-900 mt-2">Aura 研究情境</h1>
+      </div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 text-sm text-slate-700 leading-relaxed space-y-2">
+        <p>接下來，您將閱讀五段虛構的 AI Companion 文字對話。請想像自己就是對話中的使用者（User），而 Aura 是一款與您已有一定互動熟悉程度的 AI Companion。</p>
+        <p>五段對話發生在不同日子，彼此獨立。請依照每段對話呈現的情況，想像自己正在與 Aura 互動，並根據閱讀後的實際感受回答問題。</p>
+        <p id="intro-answer-text">每段閱讀後都需要作答。本研究沒有標準答案，請依照您的第一印象填答。</p>
+        <p id="estimated-time-text" class="text-indigo-600 font-semibold"></p>
+      </div>
+      <div class="bg-slate-100 border border-slate-200 rounded-2xl p-4 text-xs text-slate-600 leading-relaxed space-y-2">
+        <p class="font-bold text-slate-700">關於本研究</p>
+        <p>本研究旨在了解使用者閱讀 AI Companion 文字對話後的感受與看法。本研究不蒐集姓名、電子郵件等可直接識別身分的資訊，所有資料僅供學術研究使用，並以整體統計方式呈現。</p>
+        <p>研究者：國立臺北大學企業管理學系碩士班碩二 黃涵若<br>指導教授：張瑋倫 教授<br>聯絡信箱：s711431610@gm.ntpu.edu.tw</p>
+      </div>
+      <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 text-xs text-amber-900 leading-relaxed">
+        部分對話內容可能讓您感到不安或不舒服，您可以隨時停止參與，無須說明理由。
+      </div>
+      <label id="consent-row" class="flex items-start gap-2 text-xs text-slate-600 leading-relaxed">
+        <input type="checkbox" id="consent-checkbox" class="mt-0.5 rounded border-slate-300">
+        <span id="consent-text">我已詳閱上述說明，同意自願參與本研究。</span>
+      </label>
+    </div>
+    <button id="btn-start" class="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-sm rounded-2xl shadow-md transition">
+      開始閱讀
+    </button>
+  </div>
+ 
+  <!-- ====== 畫面：對話聊天介面 ====== -->
+  <div id="screen-chat" class="hidden flex-none flex flex-col h-[100dvh] overflow-hidden fade-in">
+    <div class="bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3 flex items-center justify-between shrink-0">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center text-white font-bold text-xs">A</div>
+        <div>
+          <p class="text-sm font-bold text-slate-900 leading-tight">Aura</p>
+          <p class="text-[11px] text-slate-400" id="progress-label">第 1 段 / 共 5 段</p>
+        </div>
+      </div>
+    </div>
+ 
+    <div id="chat-messages" class="flex-1 min-h-0 overflow-y-auto app-scroll p-4 space-y-3">
+      <div id="scroll-anchor-top" class="h-px"></div>
+      <div class="bg-indigo-50 border border-indigo-100 rounded-2xl p-3 text-center">
+        <span class="text-[10px] font-bold text-indigo-600 bg-white px-2 py-0.5 rounded-full border border-indigo-200">情境設定</span>
+        <p id="scenario-bg-text" class="text-xs text-indigo-950/80 font-medium leading-relaxed pt-1"></p>
+      </div>
+      <div id="turn-messages" class="space-y-3 pt-1"></div>
+    </div>
+ 
+    <div class="bg-white/95 backdrop-blur border-t border-slate-200 p-3 shrink-0 space-y-2">
+      <button id="btn-go-eval" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white font-semibold text-sm rounded-xl shadow-sm transition">
+        我已閱讀完畢，進行感受評估
+      </button>
+      <button id="btn-withdraw" type="button" class="w-full text-center text-[11px] text-slate-400 hover:text-slate-500 underline">
+        我想先停止參與
+      </button>
+    </div>
+  </div>
+ 
+  <!-- ====== 畫面：逐段評估（CREEP-T → EXP-MC → AGE-MC） ====== -->
+  <div id="screen-eval" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex flex-col items-center justify-end sm:justify-center">
+    <div class="bg-white rounded-t-3xl sm:rounded-3xl w-full sm:max-w-[420px] max-h-[92dvh] sm:max-h-[88dvh] flex flex-col shadow-2xl fade-in overflow-hidden">
+      <div class="pt-3 pb-2 px-5 border-b border-slate-100 shrink-0">
+        <div class="w-10 h-1.5 bg-slate-300 rounded-full mx-auto mb-2"></div>
+        <div class="flex items-center justify-between">
+          <button type="button" id="btn-back-to-chat" class="flex items-center gap-1 text-[11px] text-indigo-600 font-semibold px-2 py-1 -ml-2 rounded-lg hover:bg-indigo-50 transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"/></svg>
+            返回查看對話
+          </button>
+          <span class="text-[10px] uppercase tracking-wider font-extrabold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full">情境體驗評估</span>
+        </div>
+        <h3 class="text-sm font-bold text-slate-900 mt-2 text-center">閱讀完此段對話後，請評估您對於此情境的互動感受</h3>
+      </div>
+      <form id="eval-form" class="flex-1 overflow-y-auto app-scroll p-4 space-y-3">
+        <div class="p-3.5 rounded-2xl bg-white border border-slate-200 space-y-2">
+          <p class="text-xs font-bold text-slate-800">1. 在這段與 Aura 的互動中，我感到不安。</p>
+          <div class="grid grid-cols-7 gap-1 pt-1" data-field="CREEP_T"></div>
+          <div class="flex justify-between text-[10px] text-slate-400 px-1"><span>非常不同意 (1)</span><span>非常同意 (7)</span></div>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-white border border-slate-200 space-y-2">
+          <p class="text-xs font-bold text-slate-800">2. 我覺得 Aura 能夠感受到情緒。</p>
+          <div class="grid grid-cols-7 gap-1 pt-1" data-field="EXP_MC"></div>
+          <div class="flex justify-between text-[10px] text-slate-400 px-1"><span>非常不同意 (1)</span><span>非常同意 (7)</span></div>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-white border border-slate-200 space-y-2">
+          <p class="text-xs font-bold text-slate-800">3. 我覺得 Aura 能夠做出有意圖的決定。</p>
+          <div class="grid grid-cols-7 gap-1 pt-1" data-field="AGE_MC"></div>
+          <div class="flex justify-between text-[10px] text-slate-400 px-1"><span>非常不同意 (1)</span><span>非常同意 (7)</span></div>
+        </div>
+        <div id="eval-error" class="hidden text-xs text-rose-500 font-semibold text-center">請完成全部三題後再送出。</div>
+        <div id="eval-submit-error" class="hidden text-xs text-rose-500 font-semibold text-center">儲存失敗，請檢查網路連線後再試一次（您的答案已保留）。</div>
+        <button type="submit" id="btn-submit-eval" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-sm rounded-xl transition">送出，進入下一段</button>
+      </form>
+    </div>
+  </div>
+ 
+  <!-- ====== 畫面：確認是否停止參與 ====== -->
+  <div id="screen-withdraw-confirm" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-6">
+    <div class="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-sm space-y-4 fade-in">
+      <p class="text-sm font-bold text-slate-900">確定要停止參與嗎？</p>
+      <p class="text-xs text-slate-500 leading-relaxed">您可以隨時停止參與，不需要說明理由，也不會有任何不利影響。停止後，已填答的部分仍會被保留。</p>
+      <div class="flex gap-2">
+        <button id="btn-withdraw-cancel" class="flex-1 py-2.5 border border-slate-200 text-slate-600 text-xs font-semibold rounded-xl hover:bg-slate-50 transition">繼續填答</button>
+        <button id="btn-withdraw-confirm" class="flex-1 py-2.5 bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold rounded-xl transition">確定停止</button>
+      </div>
+    </div>
+  </div>
+ 
+  <!-- ====== 畫面：已停止參與 ====== -->
+  <div id="screen-withdrawn" class="hidden flex-1 flex flex-col items-center justify-center p-8 text-center space-y-3 fade-in">
+    <p class="text-sm font-bold text-slate-800">感謝您的參與</p>
+    <p class="text-xs text-slate-500 leading-relaxed max-w-xs">
+      本次體驗中的所有對話內容，均為研究者預先設計之虛構腳本，不代表任何真實人工智慧系統之實際能力或行為。<br><br>
+      若您在閱讀過程中感到不舒服，建議休息一下，或與信任的朋友聊聊。
+    </p>
+    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 w-full max-w-xs">
+      <p class="text-[11px] text-slate-400 mb-1">您的識別代碼（如需聯絡研究者，請提供此代碼）</p>
+      <p id="withdrawn-code" class="text-base font-mono font-bold text-slate-700 tracking-widest"></p>
+    </div>
+    <p id="withdraw-save-warning" class="hidden text-xs text-rose-700">您可以離開此頁，但系統未能儲存這次停止紀錄。</p>
+    <p id="deletion-notice-withdrawn" class="hidden text-[11px] text-slate-400 leading-relaxed max-w-xs"></p>
+    <p class="text-xs text-slate-400">您可以直接關閉此頁面。</p>
+  </div>
+ 
+  <!-- ====== 畫面：正式問卷（正式施測版；題目定義於 survey.js） ====== -->
+  <div id="screen-survey" class="hidden flex-none flex flex-col h-[100dvh] overflow-hidden fade-in">
+    <div class="bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3 shrink-0">
+      <p class="text-sm font-bold text-slate-900 leading-tight">整體問卷</p>
+      <p id="survey-progress" class="text-[11px] text-slate-400"></p>
+    </div>
+    <div id="survey-scroll" class="relative flex-1 min-h-0 overflow-y-auto app-scroll p-4">
+      <!-- 轉場說明 -->
+      <div id="survey-intro" class="space-y-4">
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 text-sm text-slate-700 leading-relaxed">
+          <p id="survey-intro-text"></p>
+        </div>
+        <button id="btn-survey-begin" type="button" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white font-bold text-sm rounded-xl transition">開始填答</button>
+      </div>
+      <!-- 各頁題目由程式產生 -->
+      <form id="survey-form" class="hidden space-y-3" novalidate></form>
+    </div>
+    <div id="survey-footer" class="hidden bg-white/95 backdrop-blur border-t border-slate-200 p-3 shrink-0 space-y-2">
+      <p id="survey-error" class="hidden text-xs text-rose-500 font-semibold text-center"></p>
+      <div class="flex gap-2">
+        <button id="btn-survey-prev" type="button" class="flex-1 py-2.5 border border-slate-200 text-slate-600 text-sm font-semibold rounded-xl hover:bg-slate-50 transition">上一頁</button>
+        <button id="btn-survey-next" type="button" class="flex-[2] py-2.5 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold text-sm rounded-xl transition">下一頁</button>
+      </div>
+      <button id="btn-survey-withdraw" type="button" class="w-full text-center text-[11px] text-slate-400 hover:text-slate-500 underline">我想先停止參與</button>
+    </div>
+  </div>
+ 
+  <!-- ====== 畫面：完成頁（正式施測版：問卷已送出） ====== -->
+  <div id="screen-complete" class="hidden flex-1 flex flex-col items-center justify-center p-8 text-center space-y-4 fade-in">
+    <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-3xl flex items-center justify-center">
+      <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+    </div>
+    <h2 class="text-lg font-bold text-slate-900">問卷已送出，感謝您的參與</h2>
+    <p class="text-xs text-slate-500 leading-relaxed max-w-xs">
+      本次體驗中的所有對話內容，均為研究者預先設計之虛構腳本，不代表任何真實人工智慧系統之實際能力或行為。
+    </p>
+    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 w-full max-w-xs">
+      <p class="text-[11px] text-slate-400 mb-1">您的識別代碼（如需聯絡研究者，請提供此代碼）</p>
+      <p id="completion-code" class="text-base font-mono font-bold text-slate-700 tracking-widest"></p>
+    </div>
+    <p id="deletion-notice-main" class="hidden text-[11px] text-slate-400 leading-relaxed"></p>
+    <p class="text-xs text-slate-400">您可以直接關閉此頁面。</p>
+  </div>
+ 
+  <!-- ====== 畫面：完成頁（前測專屬版：感謝參與、意見回饋） ====== -->
+  <div id="screen-complete-pretest" class="hidden flex-1 flex flex-col p-6 pt-10 overflow-y-auto app-scroll fade-in">
+    <div class="text-center space-y-3 mb-5">
+      <div class="w-14 h-14 mx-auto bg-emerald-100 text-emerald-600 rounded-3xl flex items-center justify-center">
+        <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+      </div>
+      <h2 class="text-lg font-bold text-slate-900">五段對話已完成，感謝您的參與</h2>
+      <p class="text-xs text-slate-500">這是前測，不需要前往任何問卷，填寫完下方幾個簡短問題即可結束。</p>
+      <p class="text-[11px] text-slate-400 leading-relaxed">
+        本次體驗中的所有對話內容，均為研究者預先設計之虛構腳本，不代表任何真實人工智慧系統之實際能力或行為。
+      </p>
+    </div>
+ 
+    <form id="feedback-form" class="space-y-4">
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 space-y-2">
+        <p class="text-xs font-bold text-slate-800">1. 整體而言，這五段對話讀起來是否順暢、容易理解？</p>
+        <div class="grid grid-cols-5 gap-1 pt-1" data-field="FEEDBACK_CLARITY" data-scale="5"></div>
+        <div class="flex justify-between text-[10px] text-slate-400 px-1"><span>非常不順暢 (1)</span><span>非常順暢 (5)</span></div>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 space-y-2">
+        <p class="text-xs font-bold text-slate-800">2. 五段對話中，有沒有哪一段讓您覺得特別奇怪、難懂，或跟其他段落感覺不太一樣？若有特定的字詞或語氣讓您覺得不自然、突兀，也請一併寫出來。（非必填）</p>
+        <textarea id="feedback-odd" rows="3" class="w-full text-xs border border-slate-200 rounded-xl p-2.5" placeholder="例如：第幾段、哪一句話、哪個字詞，以及為什麼覺得奇怪或不自然"></textarea>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 space-y-2">
+        <p class="text-xs font-bold text-slate-800">3. 其他任何想法或建議（非必填）</p>
+        <textarea id="feedback-other" rows="3" class="w-full text-xs border border-slate-200 rounded-xl p-2.5" placeholder="介面好不好用、題目會不會太多、任何想說的都可以"></textarea>
+      </div>
+      <div id="feedback-submit-error" class="hidden text-xs text-rose-500 font-semibold text-center">儲存失敗，請檢查網路連線後再試一次（您的回饋已保留）。</div>
+      <button type="submit" id="btn-submit-feedback" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-sm rounded-xl transition">送出意見，結束前測</button>
+    </form>
+ 
+    <div id="feedback-done" class="hidden text-center py-6 space-y-3">
+      <p class="text-sm font-bold text-slate-800">已收到您的意見，謝謝！</p>
+      <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 mx-auto max-w-xs">
+        <p class="text-[11px] text-slate-400 mb-1">您的識別代碼（如需聯絡研究者，請提供此代碼）</p>
+        <p id="pretest-done-code" class="text-base font-mono font-bold text-slate-700 tracking-widest"></p>
+      </div>
+      <p id="deletion-notice-pretest" class="hidden text-[11px] text-slate-400 leading-relaxed max-w-xs mx-auto"></p>
+      <p class="text-xs text-slate-400">您可以直接關閉此頁面。</p>
+    </div>
+  </div>
+ 
 </div>
-
-<div id="toast" class="fixed top-6 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900/95 text-white text-xs px-4 py-2 rounded-full shadow-xl"></div>
-
+ 
+<div id="toast" class="fixed top-6 left-1/2 -translate-x-1/2 z-[60] hidden bg-slate-900/95 text-white text-xs px-4 py-2 rounded-full shadow-xl"></div>
+ 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-import { getFirestore, collection, getDocs, doc, runTransaction } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-import { GROUP_IDS, ORDER_KEYS, BALANCED_ORDERS, SCRIPT_VERSION } from "./scenarios.js";
-import { SURVEY_ITEM_CODES, BACKGROUND_CODES, MULTI_OPTIONS, ATTENTION_CHECK } from "./survey.js";
-
-// ============ 0. 設定區：請填入與 index.html 相同的 Firebase 設定 ============
+import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+import {
+  getFirestore, doc, getDocFromServer,
+  runTransaction, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+import { SCENARIO_GROUPS, SCRIPTS, BALANCED_ORDERS, GROUP_IDS, ORDER_KEYS, SCRIPT_VERSION } from "./scenarios.js";
+import { SURVEY_VERSION, SURVEY_INTRO, SURVEY_PAGES, BACKGROUND_SECTIONS } from "./survey.js";
+ 
+// ============ 0. 設定區（請填入你自己的 Firebase 設定） ============
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyBepvWsnrDAf2wK3ZMo0InnjYJZC2KPO20",
   authDomain: "aura-research-fd621.firebaseapp.com",
@@ -232,561 +271,867 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "507257673835",
   appId: "1:507257673835:web:10d6aa08b0e3b9c16ef92e"
 };
-const APP_ID = "aura-mpt-app-study-v2"; // 需與 index.html 一致
-
-// 管理員白名單：只有這些 Email 能看到後台資料（必須與 firestore.rules 中的清單一致）
-const ADMIN_EMAILS = ["ella920731@gmail.com"];
-
-const app = initializeApp(FIREBASE_CONFIG);
-const auth = getAuth(app);
-const db = getFirestore(app);
-const provider = new GoogleAuthProvider();
-
+const APP_ID = "aura-mpt-app-study-v2"; // 需與 admin.html 一致
+ 
+// 正式問卷已內建於本網頁（題目見 survey.js），正式施測不再跳轉至外部問卷平台。
+ 
+// 資料刪除申請管道：受測者（含中途退出者）可於下列期限內，攜帶自己的識別代碼，
+// 聯絡研究者申請刪除其資料；若不需要時間限制，DATA_DELETION_WINDOW_TEXT 可填「無特定期限」等說明。
+// 這兩項待與指導教授及研究倫理審查確認後再填入；兩者皆為空字串時，畫面不會顯示任何刪除申請說明，
+// 也不會提供錯誤或尚未確認的資訊給受測者。
+const DATA_DELETION_CONTACT = "";
+const DATA_DELETION_WINDOW_TEXT = "";
+ 
+// 預估完成時間（分鐘）：目前為研究者依經驗推估之暫定值。
+// 待前測蒐集到實際平均完成時間後（後台「平均完成時間」統計），請將下列數字改為正式數據，
+// 不需修改其他任何程式碼，畫面文字會自動依此更新。
+const ESTIMATED_MINUTES_LOW = 5;
+const ESTIMATED_MINUTES_HIGH = 8;
+// 正式施測（含整體問卷與基本資料）之預估時間：暫定值，請於試填後依實際時間修改。
+const ESTIMATED_MAIN_MINUTES_LOW = 10;
+const ESTIMATED_MAIN_MINUTES_HIGH = 15;
+ 
+// ============ 1. 讀取施測階段與批次 ============
+const params = new URLSearchParams(window.location.search);
+const PHASE = params.get("phase") ?? "pretest";
+const STUDY_RUN_ID = params.get("run") ?? "qa-v2";
+const RUN_RE = /^[A-Za-z0-9][A-Za-z0-9-]{0,39}$/;
+const CONSENT_VERSION = "v2";
+function randId(){
+  const chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  let code = "";
+  const bytes = new Uint8Array(16);
+  while (code.length < 6) {
+    crypto.getRandomValues(bytes);
+    for (const n of bytes) {
+      if (n < 256 - (256 % chars.length)) code += chars[n % chars.length];
+      if (code.length === 6) break;
+    }
+  }
+  return code;
+}
+ 
+// 裝置資訊：僅供研究者對照「意見回饋」與「顯示問題」之用，不要求受測者提供任何資訊
+function getDeviceInfo(){
+  try {
+    return {
+      screenW: window.screen ? window.screen.width : null,
+      screenH: window.screen ? window.screen.height : null,
+      viewportW: window.innerWidth,
+      viewportH: window.innerHeight,
+      isMobile: /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)
+    };
+  } catch {
+    return {};
+  }
+}
+ 
+let db = null, auth = null;
+let participantId = null;
+let participantKey = null;
+let feedbackSubmitted = false;
+let operationBusy = false;
+let assignedGroup = null;    // G1/G2/G3
+let assignedOrderKey = null; // A..J
+let activeSequence = [];     // ["T1".."T5"] 依指定順序
+let currentStep = 0;
+let alreadyCompleted = false;
+let alreadyWithdrawn = false;
+const stepStartTimes = {};   // 進入該段對話的時間（用於 readingMs：閱讀階段）
+const evalOpenTimes = {};    // 第一次開啟評估表單的時間（用於與 totalMs 區分）
+ 
 const el = id => document.getElementById(id);
 function show(id){
-  ["screen-login","screen-forbidden","screen-dashboard"].forEach(s=>el(s).classList.add("hidden"));
+  ["screen-noaccess","screen-loading","screen-intro","screen-chat","screen-survey","screen-complete","screen-complete-pretest","screen-withdrawn"].forEach(s=>el(s).classList.add("hidden"));
   el(id).classList.remove("hidden");
 }
 function toast(msg){
   const t = el("toast"); t.textContent = msg; t.classList.remove("hidden");
-  setTimeout(()=>t.classList.add("hidden"), 2200);
+  setTimeout(()=>t.classList.add("hidden"), 2600);
 }
-
-let allResponses = [];
-let allProgress = [];
-let allFeedback = [];
-let allCounters = [];
-let allSurvey = [];
-const ref = (c, id) => doc(db, "artifacts", APP_ID, "public", "data", c, id);
-const coll = c => collection(db, "artifacts", APP_ID, "public", "data", c);
-
-// ============ 1. 登入 / 權限判斷 ============
-el("btn-login").addEventListener("click", async () => {
-  el("login-error").classList.add("hidden");
-  try {
-    await signInWithPopup(auth, provider);
-  } catch (err) {
-    el("login-error").textContent = "登入失敗：" + err.message;
-    el("login-error").classList.remove("hidden");
-  }
-});
-
-el("btn-logout").addEventListener("click", () => signOut(auth));
-el("btn-logout-forbidden").addEventListener("click", () => signOut(auth));
-
-onAuthStateChanged(auth, async (user) => {
-  if (!user) { show("screen-login"); return; }
-  if (!ADMIN_EMAILS.includes(user.email)) {
-    el("forbidden-email").textContent = `目前登入帳號：${user.email}`;
-    show("screen-forbidden");
-    return;
-  }
-  el("current-user-email").textContent = user.email;
-  show("screen-dashboard");
-  await loadData();
-});
-
-// ============ 2. 讀取資料 ============
-async function loadData(){
-  try {
-    const [r, p, f, c] = await Promise.all([
-      getDocs(coll("experiment_responses")), getDocs(coll("participant_progress")),
-      getDocs(coll("pretest_feedback")), getDocs(coll("assignment_counters"))
-    ]);
-    const rows = s => s.docs.map(d => ({ ...d.data(), id: d.id }));
-    allResponses = rows(r);
-    allProgress = rows(p);
-    allFeedback = rows(f);
-    allCounters = rows(c);
-    // 正式問卷另外讀取：若 Firestore 規則尚未開放 main_survey，不影響其他資料顯示
-    try {
-      allSurvey = rows(await getDocs(coll("main_survey")));
-    } catch (err) {
-      console.warn("main_survey read failed", err);
-      allSurvey = [];
-      toast("正式問卷資料讀取失敗，請確認 Firestore 規則已加入 main_survey。");
-    }
-    populateVersionFilter();
-    populateRunFilter();
-    renderAll();
-
-  } catch (err) {
-    console.error(err);
-    toast("讀取資料失敗：" + err.message);
-  }
+ 
+// ============ 2. 初始化 Firebase ============
+async function initFirebase(){
+  const app = initializeApp(FIREBASE_CONFIG, "aura-participant-v2");
+  db = getFirestore(app);
+  auth = getAuth(app);
+  await auth.authStateReady();
+  if (!auth.currentUser?.isAnonymous) await signInAnonymously(auth);
 }
-
-function populateVersionFilter(){
-  const sel = el("filter-version");
-  const existing = new Set(Array.from(sel.options).map(o=>o.value));
-  const versions = new Set([...allResponses, ...allProgress, ...allFeedback, ...allCounters, ...allSurvey].map(r => r.scriptVersion).filter(Boolean));
-  versions.forEach(v => {
-    if (!existing.has(v)) {
-      const opt = document.createElement("option");
-      opt.value = v; opt.textContent = v;
-      sel.appendChild(opt);
+ 
+// ============ 3. 分派邏輯 ============
+// 以「生活主題 × 順序組」的交叉組合（共 30 種）做平衡分派，而非分別獨立平衡兩個邊際分布，
+// 避免「組別已平衡、組別內部的順序卻不平衡」的情形。
+// 人數並列最少時，從並列的候選中隨機挑選一個，而非固定挑清單中第一個。
+function pickLeastUsedCombo(counts){
+  let min = Infinity;
+  let candidates = [];
+  for (const g of GROUP_IDS){
+    for (const o of ORDER_KEYS){
+      const key = `combo_${g}_${o}`;
+      const c = counts[key] || 0;
+      if (c < min){ min = c; candidates = [[g,o]]; }
+      else if (c === min){ candidates.push([g,o]); }
     }
+  }
+  const pick = candidates[Math.floor(Math.random() * candidates.length)];
+  return { group: pick[0], orderKey: pick[1] };
+}
+ 
+function ref(collection, id){
+  return doc(db, "artifacts", APP_ID, "public", "data", collection, id);
+}
+const runKey = `${PHASE}__${STUDY_RUN_ID}`;
+const progressRef = () => ref("participant_progress", participantKey);
+const counterRef = () => ref("assignment_counters", runKey);
+const responseRef = n => ref("experiment_responses", `${participantKey}__step${n}`);
+const codeRef = code => ref("code_registry", `${runKey}__${code}`);
+const surveyRef = () => ref("main_survey", participantKey);
+function identity(d){
+  const { participantKey, participantId, phase, studyRunId, scriptVersion, group, orderKey } = d;
+  return { participantKey, participantId, phase, studyRunId, scriptVersion, group, orderKey };
+}
+function applyProgress(d){
+  if (d.phase !== PHASE || d.studyRunId !== STUDY_RUN_ID || d.scriptVersion !== SCRIPT_VERSION ||
+      d.participantKey !== participantKey || !SCRIPTS[d.group] || !BALANCED_ORDERS[d.orderKey]) {
+    throw new Error("此批次的腳本版本或分派資料不符，請聯絡研究者。");
+  }
+  participantId = d.participantId;
+  assignedGroup = d.group;
+  assignedOrderKey = d.orderKey;
+  activeSequence = BALANCED_ORDERS[d.orderKey];
+  currentStep = d.currentStep;
+  alreadyCompleted = d.completed;
+  alreadyWithdrawn = d.withdrawn;
+  feedbackSubmitted = d.feedbackSubmitted;
+}
+function showWithdrawn(){
+  show_eval(false);
+  el("withdrawn-code").textContent = participantId;
+  populateDeletionNotice("deletion-notice-withdrawn");
+  show("screen-withdrawn");
+}
+function continueStudy(d){
+  applyProgress(d);
+  show_eval(false);
+  if (alreadyWithdrawn) showWithdrawn();
+  else if (alreadyCompleted) showCompletionScreen();
+  else renderStep(currentStep);
+}
+function showMainDone(){
+  el("completion-code").textContent = participantId;
+  populateDeletionNotice("deletion-notice-main");
+  show("screen-complete");
+}
+async function assignParticipant(){
+  const code = randId();
+  return runTransaction(db, async tx => {
+    const prior = await tx.get(progressRef());
+    if (prior.exists()) return prior.data();
+    const batch = await tx.get(counterRef());
+    if (!batch.exists() || batch.data().open !== true) throw new Error("此批次尚未開放新受測者。");
+    const { counts, scriptVersion } = batch.data();
+    if (scriptVersion !== SCRIPT_VERSION) throw new Error("腳本版本與此批次不符，請聯絡研究者。");
+    const { group, orderKey } = pickLeastUsedCombo(counts);
+    const combo = `combo_${group}_${orderKey}`;
+    const d = {
+      participantKey, participantId: code, phase: PHASE, studyRunId: STUDY_RUN_ID,
+      ownerUid: auth.currentUser.uid, scriptVersion: SCRIPT_VERSION, group, orderKey,
+      consentVersion: CONSENT_VERSION, consentedAt: serverTimestamp(), startedAt: serverTimestamp(),
+      currentStep: 0, completed: false, withdrawn: false, feedbackSubmitted: false,
+      deviceInfo: getDeviceInfo()
+    };
+    tx.set(progressRef(), d);
+    tx.update(counterRef(), { [`counts.${combo}`]: counts[combo] + 1 });
+    tx.set(codeRef(code), { participantKey, phase: PHASE, studyRunId: STUDY_RUN_ID });
+    return d;
   });
 }
-
-function populateRunFilter(){
-  const sel = el("filter-run");
-  const existing = new Set(Array.from(sel.options).map(o=>o.value));
-  const runs = new Set([
-    ...allResponses.map(r => r.studyRunId),
-    ...allProgress.map(p => p.studyRunId),
-    ...allFeedback.map(f => f.studyRunId),
-    ...allCounters.map(c => c.studyRunId),
-    ...allSurvey.map(s => s.studyRunId)
-  ].filter(Boolean));
-  runs.forEach(v => {
-    if (!existing.has(v)) {
-      const opt = document.createElement("option");
-      opt.value = v; opt.textContent = v;
-      sel.appendChild(opt);
-    }
-  });
-}
-
-function getFiltered(){
-  const phase = el("filter-phase").value;
-  const version = el("filter-version").value;
-  const run = el("filter-run").value;
-  return allResponses.filter(r =>
-    (!phase || r.phase === phase) &&
-    (!version || r.scriptVersion === version) &&
-    (!run || r.studyRunId === run)
-  );
-}
-function getFilteredProgress(){
-  const phase = el("filter-phase").value;
-  const version = el("filter-version").value;
-  const run = el("filter-run").value;
-  return allProgress.filter(p =>
-    (!phase || p.phase === phase) &&
-    (!version || p.scriptVersion === version) &&
-    (!run || p.studyRunId === run)
-  );
-}
-function getFilteredFeedback(){
-  const phase = el("filter-phase").value;
-  const version = el("filter-version").value;
-  const run = el("filter-run").value;
-  return allFeedback.filter(f =>
-    (!phase || f.phase === phase) &&
-    (!version || f.scriptVersion === version) &&
-    (!run || f.studyRunId === run)
-  );
-}
-
-function getFilteredSurvey(){
-  const phase = el("filter-phase").value;
-  const version = el("filter-version").value;
-  const run = el("filter-run").value;
-  return allSurvey.filter(s =>
-    (!phase || s.phase === phase) &&
-    (!version || s.scriptVersion === version) &&
-    (!run || s.studyRunId === run)
-  );
-}
-
-// 正式問卷概況：已送出份數、問卷階段停止份數、注意力檢核未通過份數、平均問卷作答時間
-function renderSurveySummary(progress){
-  const rows = getFilteredSurvey();
-  const submitted = rows.filter(r => r.status === "submitted");
-  const withdrawn = rows.filter(r => r.status === "withdrawn");
-  const attnFail = submitted.filter(r => r[ATTENTION_CHECK.code] !== ATTENTION_CHECK.expected).length;
-  const mainDone = progress.filter(p => p.phase === "main" && p.completed === true && !p.withdrawn);
-  const keys = new Set(rows.map(r => r.participantKey));
-  const notSent = mainDone.filter(p => !keys.has(p.participantKey)).length;
-  const times = submitted.map(r => r.surveyMs).filter(n => Number.isFinite(n) && n > 0);
-  const avg = times.length ? (times.reduce((a,b)=>a+b,0) / times.length / 60000).toFixed(1) + " 分鐘" : "–";
-  el("stat-survey").textContent =
-    `正式問卷：已送出 ${submitted.length} 份；問卷階段主動停止 ${withdrawn.length} 份；完成五段但尚無問卷紀錄 ${notSent} 人；` +
-    `注意力檢核未選 ${ATTENTION_CHECK.expected} 者 ${attnFail} 份；平均問卷作答時間 ${avg}。`;
-
-  // 年齡組別分布：只計已送出且注意力檢核通過者（即預定之有效樣本）
-  const valid = submitted.filter(r => r[ATTENTION_CHECK.code] === ATTENTION_CHECK.expected);
-  const labels = ["18～24 歲","25～34 歲","35～44 歲","45～54 歲","55～64 歲","65 歲以上"];
-  const n = labels.map((_, i) => valid.filter(r => r.BG7 === i + 1).length);
-  const young = n[0] + n[1], middle = n[2] + n[3], older = n[4] + n[5];
-  el("stat-age").textContent =
-    `年齡分布（已送出且通過注意力檢核，共 ${valid.length} 份）：` +
-    labels.map((l, i) => `${l} ${n[i]}`).join("、") +
-    `。分析用三組：18～34 歲 ${young}、35～54 歲 ${middle}、55 歲以上 ${older}` +
-    `；若合併為兩組：18～34 歲 ${young}、35 歲以上 ${middle + older}。`;
-}
-
-// ============ 3. 畫面渲染 ============
-function renderAll(){
-  const responses = getFiltered();
-  const progress = getFilteredProgress();
-
-  const byKey = new Map();
-  for (const row of responses) {
-    if (!byKey.has(row.participantKey)) byKey.set(row.participantKey, []);
-    byKey.get(row.participantKey).push(row);
+ 
+// ============ 4. 畫面渲染 ============
+function bubble(speaker, text){
+  const isUser = speaker === "user";
+  const wrap = document.createElement("div");
+  wrap.className = isUser ? "flex flex-col items-end" : "flex items-start gap-2";
+  if (!isUser){
+    const avatar = document.createElement("div");
+    avatar.className = "w-7 h-7 rounded-full bg-gradient-to-tr from-indigo-600 to-violet-500 text-white flex items-center justify-center font-bold text-[10px] shrink-0 mt-0.5";
+    avatar.textContent = "A";
+    wrap.appendChild(avatar);
   }
-  const completeAnswerSet = p => {
-    const rows = byKey.get(p.participantKey) ?? [];
-    const order = BALANCED_ORDERS[p.orderKey];
-    return !!order && rows.length === 5 && order.every((condition, index) => rows.some(r =>
-      r.orderIndex === index + 1 && r.condition === condition && r.id === `${p.participantKey}__step${index+1}` &&
-      ["phase","studyRunId","scriptVersion","group","orderKey","participantId"].every(k => r[k] === p[k]) &&
-      [r.creep,r.exp,r.agency].every(n => Number.isInteger(n) && n >= 1 && n <= 7)));
+  const b = document.createElement("div");
+  b.className = (isUser
+    ? "bg-indigo-600 text-white bubble-user"
+    : "bg-white border border-slate-200 text-slate-800 bubble-aura")
+    + " px-4 py-2.5 rounded-2xl text-[14px] leading-relaxed max-w-[80%]";
+  b.textContent = text; // 以 textContent 建立，避免任何注入疑慮
+  wrap.appendChild(b);
+  return wrap;
+}
+ 
+function renderStep(stepIdx){
+  const condition = activeSequence[stepIdx];
+  const script = SCRIPTS[assignedGroup][condition];
+ 
+  el("progress-label").textContent = `第 ${stepIdx+1} 段 / 共 5 段`;
+  el("scenario-bg-text").textContent = script.background;
+ 
+  const box = el("turn-messages");
+  box.innerHTML = "";
+  script.turns.forEach(t => box.appendChild(bubble(t.speaker, t.text)));
+ 
+  stepStartTimes[stepIdx] = Date.now();
+  delete evalOpenTimes[stepIdx];
+  evalOpenedForStep[stepIdx] = false;
+  el("btn-go-eval").textContent = "我已閱讀完畢，進行感受評估";
+  show("screen-chat");
+  scrollChatToTop();
+}
+const evalOpenedForStep = {};
+ 
+// 捲動到對話最上方：對話區與整個頁面都回到頂端，讓受測者從第一則訊息開始往下閱讀。
+// 不使用 scrollIntoView，因為它會連帶捲動整個頁面，造成頁首被推出畫面。
+function scrollChatToTop(){
+  const container = el("chat-messages");
+  const doScroll = () => {
+    container.scrollTop = 0;
+    window.scrollTo(0, 0);
   };
-  const valid = progress.filter(p => p.completed === true && !p.withdrawn && completeAnswerSet(p));
-  const mismatch = progress.some(p => (p.completed === true && !p.withdrawn) !== completeAnswerSet(p)) ||
-    [...byKey.keys()].some(k => !progress.some(p => p.participantKey === k));
-  el("stat-total-participants").textContent = progress.length;
-  el("stat-completed").textContent = progress.filter(p => p.completed === true).length;
-  el("stat-valid-completed").textContent = valid.length;
-  el("stat-total-records").textContent = responses.length;
-  el("stat-completion-rate").textContent = progress.length ? Math.round(valid.length / progress.length * 100) + "%" : "–";
-  el("stat-mismatch-warning").classList.toggle("hidden", !mismatch);
-
-  renderGroupBalance(progress);
-  renderTypeSummary(responses);
-  renderDuration(valid);
-  renderWithdrawalSummary(progress);
-  renderFeedbackList(getFilteredFeedback());
-  renderDetailTable(responses);
-  renderSurveySummary(progress);
+  doScroll();
+  requestAnimationFrame(() => {
+    requestAnimationFrame(doScroll);
+  });
+  setTimeout(doScroll, 60);
+  setTimeout(doScroll, 200);
 }
 
-// 建立一個 <tag>，並以 textContent 安全地放入資料庫取得的文字（絕不使用 innerHTML 組字串），
-// 避免受測者輸入的文字（例如意見回饋的自由填答欄位）被當成 HTML 解析、造成跨站腳本風險。
-function el_(tag, className, text){
-  const n = document.createElement(tag);
-  if (className) n.className = className;
-  if (text !== undefined && text !== null) n.textContent = text;
-  return n;
-}
-
-function asDate(ts){
-  if (!ts) return null;
-  const d = typeof ts.toDate === "function" ? ts.toDate() : new Date(ts);
-  return Number.isFinite(d.getTime()) ? d : null;
-}
-function formatTimestamp(ts){
-  const d = asDate(ts);
-  if (!d) return "-";
-  return `${String(d.getMonth()+1).padStart(2,"0")}/${String(d.getDate()).padStart(2,"0")} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
-}
-
-function renderFeedbackList(feedbackRows){
-  const box = el("feedback-list");
-  box.innerHTML = "";
-  if (feedbackRows.length === 0){
-    box.appendChild(el_("p", "text-xs text-slate-400 py-2", "目前篩選條件下沒有意見回饋"));
-    return;
+function buildLikertRow(container){
+  // 量尺點數預設為 7，若容器有 data-scale（例如意見回饋用 5 點量尺），則依該值建構
+  const scale = parseInt(container.dataset.scale || "7", 10);
+  container.innerHTML = "";
+  for (let i=1;i<=scale;i++){
+    const label = document.createElement("label");
+    label.className = "flex flex-col items-center cursor-pointer group";
+    const input = document.createElement("input");
+    input.type = "radio"; input.name = container.dataset.field; input.value = String(i);
+    input.className = "peer sr-only"; input.required = true;
+    const box = document.createElement("div");
+    box.className = "w-8 h-8 rounded-lg flex items-center justify-center border border-slate-200 peer-checked:border-indigo-600 peer-checked:bg-indigo-600 peer-checked:text-white text-slate-700 font-bold text-xs";
+    box.textContent = String(i);
+    label.appendChild(input); label.appendChild(box);
+    container.appendChild(label);
   }
-  const sorted = [...feedbackRows].sort((a,b) => (asDate(b.timestamp)?.getTime() ?? 0) - (asDate(a.timestamp)?.getTime() ?? 0));
-  sorted.forEach(f => {
-    const card = el_("div", "border border-slate-200 rounded-xl p-3 text-xs space-y-1.5");
-    const device = f.deviceInfo || {};
-    const deviceStr = device.viewportW
-      ? `${device.isMobile ? "手機" : "電腦"}・視窗 ${device.viewportW}×${device.viewportH}`
-      : "（無裝置資訊）";
-
-    const row1 = el_("div", "flex items-center justify-between");
-    row1.appendChild(el_("span", "font-mono font-bold text-indigo-600", f.participantId || "-"));
-    row1.appendChild(el_("span", "text-slate-400", formatTimestamp(f.timestamp)));
-    card.appendChild(row1);
-
-    const row2 = el_("div", "flex items-center gap-3 text-slate-500");
-    const clarityWrap = el_("span");
-    clarityWrap.append("順暢度：");
-    clarityWrap.appendChild(el_("span", Number(f.clarity) <= 2 ? "font-bold text-rose-500" : "font-bold text-slate-700", `${f.clarity ?? "-"} / 5`));
-    row2.appendChild(clarityWrap);
-    row2.appendChild(el_("span", null, f.group || "-"));
-    row2.appendChild(el_("span", "text-slate-400", deviceStr));
-    card.appendChild(row2);
-
-    if (f.oddSegmentNote){
-      const p = el_("p", "bg-amber-50 rounded-lg p-2 text-amber-800");
-      p.append("奇怪／不自然處：" + f.oddSegmentNote);
-      card.appendChild(p);
-    }
-    if (f.otherNote){
-      const p = el_("p", "bg-slate-50 rounded-lg p-2 text-slate-600");
-      p.append("其他意見：" + f.otherNote);
-      card.appendChild(p);
-    }
-    box.appendChild(card);
-  });
 }
-
-function renderDuration(progress){
-  const completedWithTimes = progress.filter(p => p.completed && p.startedAt && p.completedAt);
-  if (completedWithTimes.length === 0){
-    el("stat-avg-duration").textContent = "–";
-    return;
-  }
-  const totalMinutes = completedWithTimes.reduce((sum, p) => {
-    const start = asDate(p.startedAt)?.getTime() ?? 0;
-    const end = asDate(p.completedAt)?.getTime() ?? 0;
-    return sum + Math.max(0, (end - start) / 60000);
-  }, 0);
-  const avgMinutes = totalMinutes / completedWithTimes.length;
-  el("stat-avg-duration").textContent = avgMinutes.toFixed(1) + " 分鐘";
-}
-
-function renderWithdrawalSummary(progress){
-  const order = ["T1","T2","T3","T4","T5"];
-  const withdrawnList = progress.filter(p => p.withdrawn);
-  const counts = {}; order.forEach(t => counts[t] = 0);
-  withdrawnList.forEach(p => {
-    if (p.withdrawnAtCondition && counts.hasOwnProperty(p.withdrawnAtCondition)){
-      counts[p.withdrawnAtCondition]++;
-    }
-  });
-  const box = el("withdrawal-summary");
-  box.innerHTML = "";
-  if (withdrawnList.length === 0){
-    box.appendChild(el_("p", "col-span-5 text-xs text-slate-400 py-2", "目前沒有主動點擊停止參與的紀錄（直接關閉分頁者不計入，詳見下方說明）"));
-    return;
-  }
-  order.forEach(t => {
-    const col = el_("div", "bg-slate-50 rounded-lg py-2");
-    col.appendChild(el_("p", "text-[10px] text-slate-400", t));
-    col.appendChild(el_("p", counts[t] > 0 ? "text-sm font-bold text-rose-500" : "text-sm font-bold text-slate-700", String(counts[t])));
-    box.appendChild(col);
-  });
-}
-
-function renderGroupBalance(progress){
-  // 組別代碼與中文名稱皆為固定常數，counts 為數字，本身沒有資料安全疑慮，
-  // 仍一併改用 el_ 建構，與全檔案的寫法保持一致。
-  const box = el("group-balance-bar");
-  box.innerHTML = "";
-  const groups = ["G1","G2","G3"];
-  const labels = { G1:"晚間生活與人際互動", G2:"忙碌生活與日常安排", G3:"週末邀約與個人空間" };
-  const counts = {}; groups.forEach(g => counts[g] = progress.filter(p=>p.group===g).length);
-  const max = Math.max(1, ...Object.values(counts));
-
-  groups.forEach(g => {
-    const pct = Math.round((counts[g]/max)*100);
-    const col = el_("div", "flex-1 text-center");
-    const barOuter = el_("div", "h-24 bg-slate-100 rounded-lg flex items-end overflow-hidden");
-    const barInner = el_("div", "w-full bg-indigo-500 rounded-t-lg transition-all");
-    barInner.style.height = pct + "%";
-    barOuter.appendChild(barInner);
-    col.appendChild(barOuter);
-    col.appendChild(el_("p", "text-xs font-bold text-slate-700 mt-1", String(counts[g])));
-    col.appendChild(el_("p", "text-[10px] text-slate-400", labels[g]));
-    box.appendChild(col);
-  });
-}
-
-function renderTypeSummary(responses){
-  // T1 至 T5 的名稱為研究者自訂的固定常數，非資料庫欄位，使用 innerHTML 組出這部分版面是安全的；
-  // 僅平均數與筆數（皆為數字）動態帶入，一併用 textContent 寫入以保持一致的安全寫法。
-  const order = ["T1","T2","T3","T4","T5"];
-  const names = { T1:"一般回應型", T2:"感受性表達型", T3:"安全陪伴型", T4:"自主引導與有限度界線試探型", T5:"持續追問型" };
-  const tbody = el("type-summary-body");
-  tbody.innerHTML = "";
-  order.forEach(t => {
-    const rows = responses.filter(r => r.condition === t);
-    const n = rows.length;
-    const avg = (key) => n ? (rows.reduce((a,b)=>a+(Number(b[key])||0),0)/n).toFixed(2) : "–";
-
-    const tr = document.createElement("tr");
-    const tdType = el_("td", "py-1.5 text-left pl-1");
-    tdType.appendChild(el_("span", "font-bold text-indigo-600", t));
-    tdType.appendChild(el_("span", "text-[10px] text-slate-400 block", names[t]));
-    tr.appendChild(tdType);
-    tr.appendChild(el_("td", Number(avg("creep"))>=4.5 ? "text-rose-500 font-bold" : "", avg("creep")));
-    tr.appendChild(el_("td", "", avg("exp")));
-    tr.appendChild(el_("td", "", avg("agency")));
-    tr.appendChild(el_("td", "text-slate-400", String(n)));
-    tbody.appendChild(tr);
-  });
-}
-
-function renderDetailTable(responses){
-  const tbody = el("detail-body");
-  const keyword = el("detail-filter").value.trim().toLowerCase();
-  const filtered = keyword
-    ? responses.filter(r => (r.participantId||"").toLowerCase().includes(keyword))
-    : responses;
-
-  const sorted = [...filtered].sort((a,b) => (asDate(b.timestamp)?.getTime() ?? 0) - (asDate(a.timestamp)?.getTime() ?? 0));
-
-  tbody.innerHTML = "";
-  if (sorted.length === 0){
-    const tr = document.createElement("tr");
-    const td = el_("td", "p-3 text-center text-slate-400", "尚無符合條件的資料");
-    td.colSpan = 12;
-    tr.appendChild(td);
-    tbody.appendChild(tr);
-    return;
-  }
-  // 每一格資料都來自資料庫，一律以 textContent（透過 el_）寫入，不組合 HTML 字串，
-  // 避免 participantId、scriptVersion 等欄位若含有特殊字元時被瀏覽器當成標籤解析。
-  sorted.forEach(r => {
-    const tr = document.createElement("tr");
-    tr.appendChild(el_("td", "p-2", r.participantId || "-"));
-    tr.appendChild(el_("td", "p-2", r.phase || "-"));
-    tr.appendChild(el_("td", "p-2 text-slate-400", r.scriptVersion || "-"));
-    tr.appendChild(el_("td", "p-2 text-slate-400", r.studyRunId || "-"));
-    tr.appendChild(el_("td", "p-2", r.group || "-"));
-    tr.appendChild(el_("td", "p-2", r.orderKey || "-"));
-    tr.appendChild(el_("td", "p-2", r.orderIndex != null ? String(r.orderIndex) : "-"));
-    tr.appendChild(el_("td", "p-2 font-bold text-indigo-600", r.condition || "-"));
-    tr.appendChild(el_("td", "p-2 " + (Number(r.creep) >= 5 ? "text-rose-500 font-bold" : ""), r.creep ?? "-"));
-    tr.appendChild(el_("td", "p-2", r.exp ?? "-"));
-    tr.appendChild(el_("td", "p-2", r.agency ?? "-"));
-    tr.appendChild(el_("td", "p-2 text-slate-400 whitespace-nowrap", formatTimestamp(r.timestamp)));
-    tbody.appendChild(tr);
-  });
-}
-
-// ============ 4. 事件 ============
-for (const id of ["filter-phase", "filter-version", "filter-run"]) el(id).addEventListener("change", renderAll);
-el("detail-filter").addEventListener("input", renderAll);
-el("btn-refresh").addEventListener("click", loadData);
-
-// 將 CSV 儲存格做基本的公式注入防護：若內容以 = + - @ 開頭，前面加一個跳脫用的單引號，
-// 避免試算表軟體（Excel、Google 試算表）把儲存格內容誤當成公式執行。
-function sanitizeCsvCell(value){
-  const s = (value ?? "").toString();
-  const needsGuard = /^[\s\uFEFF]*[=+\-@]|^[\t\r\n]/.test(s);
-  const guarded = needsGuard ? "'" + s : s;
-  return `"${guarded.replace(/"/g, '""')}"`;
-}
-
-function downloadCsv(headers, rows, filenamePrefix){
-  const csvRows = rows.map(r => headers.map(h => sanitizeCsvCell(h === "timestamp" ? (asDate(r[h])?.toISOString() ?? "") : r[h])).join(","));
-  const csvText = "\uFEFF" + [headers.join(","), ...csvRows].join("\r\n");
-  const blob = new Blob([csvText], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `${filenamePrefix}_${Date.now()}.csv`;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
-}
-
-el("btn-export-csv").addEventListener("click", () => {
-  const rows = getFiltered();
-  if (rows.length === 0){ toast("目前篩選條件下沒有資料"); return; }
-  const headers = ["participantId","phase","scriptVersion","studyRunId","group","orderKey","orderIndex","condition","creep","exp","agency","readingMs","totalMs","timestamp"];
-  downloadCsv(headers, rows, "aura_responses");
-  toast("已匯出回覆 CSV");
+document.querySelectorAll("[data-field]").forEach(buildLikertRow);
+ 
+// ============ 5. 事件：閱讀說明／同意勾選 ============
+// 前測與正式施測皆須明確勾選「同意自願參與」才能開始；
+// 「確認年齡」與「取得同意」為兩件不同的事——年滿十八歲之聲明僅於正式施測（phase=main）顯示，
+// 前測邀請對象為研究者已確認年滿十八歲之人，故不重複此聲明，但仍要求明確之參與同意，不可省略。
+el("consent-text").textContent = (PHASE === "main")
+  ? "我已年滿十八歲，並已詳閱上述說明，同意自願參與本研究。"
+  : "我已詳閱上述說明，同意自願參與本研究。";
+el("btn-start").disabled = true;
+el("consent-checkbox").addEventListener("change", (e) => {
+  el("btn-start").disabled = !e.target.checked;
 });
-
-el("btn-export-survey-csv").addEventListener("click", () => {
-  const rows = getFilteredSurvey();
-  if (rows.length === 0){ toast("目前篩選條件下沒有正式問卷資料"); return; }
-  // 複選題展開為 0／1 欄位（例如 BG3_replika），另保留「其他」的填寫文字
-  const multiCols = Object.entries(MULTI_OPTIONS).flatMap(([code, opts]) => [...opts.map(o => `${code}_${o}`), `${code}_other_text`]);
-  const singleBg = BACKGROUND_CODES.filter(c => !MULTI_OPTIONS[c]);
-  const pageCols = ["mind","pc","att","itu","bg"].map(id => `ms_${id}`);
-  const headers = ["participantId","phase","scriptVersion","surveyVersion","studyRunId","group","orderKey","status","withdrawnAtPage",
-    ...SURVEY_ITEM_CODES, ...singleBg, ...multiCols, "surveyMs", ...pageCols, "timestamp"];
-  const flat = rows.map(r => {
-    const o = { ...r };
-    for (const [code, opts] of Object.entries(MULTI_OPTIONS)) {
-      const sel = Array.isArray(r[code]) ? r[code] : [];
-      for (const v of opts) o[`${code}_${v}`] = r.status === "submitted" ? (sel.includes(v) ? 1 : 0) : "";
-      o[`${code}_other_text`] = r[`${code}_other`] || "";
-    }
-    for (const id of ["mind","pc","att","itu","bg"]) o[`ms_${id}`] = r.pageMs?.[id] ?? "";
-    return o;
-  });
-  downloadCsv(headers, flat, "aura_main_survey");
-  toast("已匯出正式問卷 CSV");
-});
-
-el("btn-export-feedback-csv").addEventListener("click", () => {
-  const rows = getFilteredFeedback();
-  if (rows.length === 0){ toast("目前篩選條件下沒有意見回饋資料"); return; }
-  const headers = ["participantId","phase","scriptVersion","studyRunId","group","orderKey","clarity","oddSegmentNote","otherNote","timestamp"];
-  downloadCsv(headers, rows, "aura_pretest_feedback");
-  toast("已匯出意見回饋 CSV");
-});
-
-const RUN_RE = /^[A-Za-z0-9][A-Za-z0-9-]{0,39}$/;
-let adminBusy = false;
-async function manageBatch(action){
-  if (adminBusy) return;
-  const phase = el("batch-phase").value, studyRunId = el("batch-run").value.trim();
-  if (!["pretest","main"].includes(phase) || !RUN_RE.test(studyRunId)) {
-    toast("批次代碼限 1 至 40 個英文字母、數字或連字號，首字須為英數。"); return;
-  }
-  const key = `${phase}__${studyRunId}`;
-  adminBusy = true;
+ 
+el("btn-start").addEventListener("click", async () => {
+  if (!el("consent-checkbox").checked || operationBusy) return;
+  operationBusy = true;
+  el("btn-start").disabled = true;
+  el("consent-checkbox").disabled = true;
   try {
-    const open = await runTransaction(db, async tx => {
-      const r = ref("assignment_counters", key);
-      const snap = await tx.get(r);
-      if (action === "create") {
-        if (snap.exists()) throw new Error("這個批次已存在，不能覆寫。請使用新名稱。");
-        const counts = Object.fromEntries(GROUP_IDS.flatMap(g => ORDER_KEYS.map(o => [`combo_${g}_${o}`, 0])));
-        tx.set(r, { phase, studyRunId, scriptVersion: SCRIPT_VERSION, open: true, counts });
-        return true;
-      }
-      if (!snap.exists()) throw new Error("這個批次尚未建立。");
-      if (action === "open" && snap.data().scriptVersion !== SCRIPT_VERSION) throw new Error("腳本版本不同，請建立新批次。");
-      tx.update(r, { open: action === "open" });
-      return action === "open";
-    });
-    const link = el("batch-link");
-    link.href = `./index.html?${new URLSearchParams({phase, run: studyRunId})}`;
-    link.classList.remove("hidden");
-    el("batch-state").textContent = `${key}：${open ? "開放新分派" : "停止新分派"}`;
-    await loadData();
-  } catch (err) { toast(err.message); }
-  finally { adminBusy = false; }
-}
-el("btn-batch-create").addEventListener("click", () => manageBatch("create"));
-el("btn-batch-open").addEventListener("click", () => manageBatch("open"));
-el("btn-batch-close").addEventListener("click", () => manageBatch("close"));
-
-el("btn-single-delete").addEventListener("click", async () => {
-  if (adminBusy) return;
-  const phase = el("filter-phase").value, run = el("filter-run").value;
-  const code = el("single-delete-code").value.trim().toUpperCase();
-  if (!phase || !run || !/^[A-Z0-9]{6}$/.test(code)) { toast("請指定階段與批次，再輸入六碼。"); return; }
-  adminBusy = true;
+    continueStudy(await assignParticipant());
+  } catch (err) {
+    console.warn("assignment failed", err);
+    toast(err.code === "permission-denied" ? "無法建立分派。請再按一次開始；若仍失敗，請聯絡研究者。" : err.message);
+  } finally {
+    operationBusy = false;
+    el("consent-checkbox").disabled = false;
+    el("btn-start").disabled = !el("consent-checkbox").checked;
+  }
+});
+ 
+el("btn-go-eval").addEventListener("click", () => {
+  if (!evalOpenedForStep[currentStep]) {
+    el("eval-form").reset();
+    evalOpenedForStep[currentStep] = true;
+    evalOpenTimes[currentStep] = Date.now();
+  }
+  el("eval-error").classList.add("hidden");
+  el("eval-submit-error").classList.add("hidden");
+  show_eval(true);
+});
+ 
+// 返回查看對話：保留已填答案，不重置表單，只是把評估表單暫時收起來；
+// 同一顆按鈕文字改為「回到感受評估」，點擊後會再次開啟評估表單（答案仍在）
+el("btn-back-to-chat").addEventListener("click", () => {
+  show_eval(false);
+  el("btn-go-eval").textContent = "回到感受評估";
+});
+ 
+function show_eval(v){ el("screen-eval").classList.toggle("hidden", !v); }
+function show_withdraw_confirm(v){ el("screen-withdraw-confirm").classList.toggle("hidden", !v); }
+ 
+// 停止參與可能發生在「閱讀對話階段」或「正式問卷階段」，兩者記錄方式不同。
+let withdrawContext = "segment";
+el("btn-withdraw").addEventListener("click", () => {
+  withdrawContext = "segment";
+  show_withdraw_confirm(true);
+});
+el("btn-survey-withdraw").addEventListener("click", () => {
+  withdrawContext = "survey";
+  show_withdraw_confirm(true);
+});
+el("btn-withdraw-cancel").addEventListener("click", () => {
+  show_withdraw_confirm(false);
+});
+el("btn-withdraw-confirm").addEventListener("click", async () => {
+  if (operationBusy) return;
+  operationBusy = true;
+  show_withdraw_confirm(false);
+  showWithdrawn(); // 停止參與不依賴網路寫入成功。
+  if (withdrawContext === "survey") {
+    // 問卷階段停止：五段逐段評估已完整保留；尚未送出的問卷作答不予保存，只記錄停止時所在的問卷頁。
+    try {
+      stopPageTimer();
+      clearSurveyDraft();
+      await writeSurveyDoc("withdrawn");
+    } catch (err) {
+      console.warn("survey withdrawal not saved", err);
+      el("withdraw-save-warning").classList.remove("hidden");
+    } finally { operationBusy = false; }
+    return;
+  }
   try {
-    const codeKey = `${phase}__${run}__${code}`;
-    const previewKey = await runTransaction(db, async tx => {
-      const c = await tx.get(ref("code_registry", codeKey));
-      if (!c.exists()) throw new Error("指定批次查無此代碼。");
-      const key = c.data().participantKey;
-      const p = await tx.get(ref("participant_progress", key));
-      if (!p.exists() || p.data().participantKey !== key || p.data().participantId !== code ||
-          p.data().phase !== phase || p.data().studyRunId !== run) throw new Error("代碼與進度不符，未執行刪除。");
-      return key;
-    });
-    if (prompt(`此操作無法復原。確認刪除 ${phase}／${run}／${code} 的進度、至多五段答案、回饋及正式問卷？請輸入 DELETE。`) !== "DELETE") return;
     await runTransaction(db, async tx => {
-      const codeDoc = ref("code_registry", codeKey);
-      const c = await tx.get(codeDoc);
-      if (!c.exists()) throw new Error("代碼已不存在。");
-      const key = c.data().participantKey;
-      if (key !== previewKey) throw new Error("代碼對應已變更，未執行刪除。");
-      const pRef = ref("participant_progress", key), p = await tx.get(pRef);
-      if (!p.exists() || p.data().participantKey !== key || p.data().participantId !== code ||
-          p.data().phase !== phase || p.data().studyRunId !== run) throw new Error("代碼與進度不符，未執行刪除。");
-      tx.delete(pRef);
-      for (let n = 1; n <= 5; n++) tx.delete(ref("experiment_responses", `${key}__step${n}`));
-      tx.delete(ref("pretest_feedback", key));
-      tx.delete(ref("main_survey", key));
-      tx.delete(codeDoc);
+      const snap = await tx.get(progressRef());
+      if (!snap.exists()) return;
+      const d = snap.data();
+      if (d.completed || d.withdrawn) return;
+      tx.update(progressRef(), {
+        withdrawn: true, withdrawnAt: serverTimestamp(),
+        withdrawnAtCondition: BALANCED_ORDERS[d.orderKey][d.currentStep],
+        withdrawnAtOrderIndex: d.currentStep + 1
+      });
     });
-    el("single-delete-code").value = "";
-    toast("已刪除該批次的受測者資料；分派歷史計數未回減。");
-    await loadData();
-  } catch (err) { toast(err.message); }
-  finally { adminBusy = false; }
+  } catch (err) {
+    console.warn("withdrawal not saved", err);
+    el("withdraw-save-warning").classList.remove("hidden");
+  } finally { operationBusy = false; }
 });
-
+ 
+// 依設定顯示「申請刪除資料」說明；兩項設定皆為空字串時，該段落維持隱藏，不顯示任何內容。
+function populateDeletionNotice(elementId){
+  const el_ = el(elementId);
+  if (!DATA_DELETION_CONTACT || !DATA_DELETION_WINDOW_TEXT){
+    el_.classList.add("hidden");
+    return;
+  }
+  el_.textContent = `若您想要求刪除本次資料，請於${DATA_DELETION_WINDOW_TEXT}內，攜帶上方識別代碼聯絡研究者：${DATA_DELETION_CONTACT}。`;
+  el_.classList.remove("hidden");
+}
+ 
+el("eval-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  if (operationBusy) return;
+  const fd = new FormData(e.target);
+  const creep = Number(fd.get("CREEP_T")), exp = Number(fd.get("EXP_MC")), agency = Number(fd.get("AGE_MC"));
+  if (![creep, exp, agency].every(n => Number.isInteger(n) && n >= 1 && n <= 7)) {
+    el("eval-error").classList.remove("hidden");
+    return;
+  }
+  el("eval-error").classList.add("hidden");
+  el("eval-submit-error").classList.add("hidden");
+  const btn = el("btn-submit-eval");
+  operationBusy = true;
+  btn.disabled = true;
+  el("btn-back-to-chat").disabled = true;
+  const step = currentStep, orderIndex = step + 1;
+  const now = Date.now(), start = stepStartTimes[step] ?? now;
+  const totalMs = Math.max(0, now - start);
+  const readingMs = Math.min(totalMs, Math.max(0, (evalOpenTimes[step] ?? now) - start));
+  try {
+    const next = await runTransaction(db, async tx => {
+      const snap = await tx.get(progressRef());
+      if (!snap.exists()) throw new Error("找不到作答進度。");
+      const d = snap.data();
+      if (d.withdrawn || d.completed || d.currentStep > step) return d;
+      if (d.currentStep !== step) throw new Error("目前段次不符，請重新整理。");
+      const condition = BALANCED_ORDERS[d.orderKey][step];
+      const completed = orderIndex === 5;
+      tx.set(responseRef(orderIndex), {
+        ...identity(d), orderIndex, condition, creep, exp, agency, readingMs, totalMs,
+        timestamp: serverTimestamp()
+      });
+      tx.update(progressRef(), completed
+        ? { currentStep: orderIndex, completed, completedAt: serverTimestamp() }
+        : { currentStep: orderIndex });
+      return { ...d, currentStep: orderIndex, completed };
+    });
+    continueStudy(next);
+  } catch (err) {
+    console.warn("response not saved", err);
+    el("eval-submit-error").classList.remove("hidden");
+  } finally {
+    operationBusy = false;
+    btn.disabled = false;
+    el("btn-back-to-chat").disabled = false;
+  }
+});
+ 
+function showCompletionScreen(){
+  if (PHASE === "pretest"){
+    el("feedback-form").classList.toggle("hidden", feedbackSubmitted);
+    el("feedback-done").classList.toggle("hidden", !feedbackSubmitted);
+    el("pretest-done-code").textContent = participantId;
+    populateDeletionNotice("deletion-notice-pretest");
+    show("screen-complete-pretest");
+    return;
+  }
+  // 正式施測：五段完成後，先查詢是否已送出（或已於問卷階段停止），否則進入正式問卷
+  routeMainAfterSegments();
+}
+ 
+// ============ 7. 正式問卷（phase=main） ============
+const surveyAnswers = {};   // { PE1: 5, ..., BG3: ["replika"], BG3_other: "" }
+let surveyPageIdx = -1;     // -1 = 轉場說明頁
+const pageMs = {};          // 各頁累計停留時間
+let pageEnterTime = null;
+let surveyStartedAtMs = null;
+const draftKey = () => `aura_survey_draft__${participantKey}`;
+ 
+async function routeMainAfterSegments(){
+  show("screen-loading");
+  try {
+    const snap = await getDocFromServer(surveyRef());
+    if (snap.exists()) {
+      if (snap.data().status === "withdrawn") { showWithdrawn(); return; }
+      clearSurveyDraft();
+      showMainDone();
+      return;
+    }
+  } catch (err) {
+    // 讀取失敗時仍讓受測者進入問卷；送出時若真的已存在，交易會直接回傳既有紀錄。
+    console.warn("survey status check failed", err);
+  }
+  openSurvey();
+}
+ 
+function saveSurveyDraft(){
+  try {
+    localStorage.setItem(draftKey(), JSON.stringify({ answers: surveyAnswers, page: surveyPageIdx, pageMs, surveyStartedAtMs }));
+  } catch {}
+}
+function clearSurveyDraft(){
+  try { localStorage.removeItem(draftKey()); } catch {}
+}
+function loadSurveyDraft(){
+  try {
+    const raw = localStorage.getItem(draftKey());
+    if (!raw) return;
+    const d = JSON.parse(raw);
+    Object.assign(surveyAnswers, d.answers || {});
+    Object.assign(pageMs, d.pageMs || {});
+    surveyStartedAtMs = d.surveyStartedAtMs ?? null;
+    if (Number.isInteger(d.page) && d.page >= -1 && d.page < SURVEY_PAGES.length) surveyPageIdx = d.page;
+  } catch {}
+}
+ 
+function startPageTimer(){ pageEnterTime = Date.now(); }
+function stopPageTimer(){
+  if (pageEnterTime == null || surveyPageIdx < 0) { pageEnterTime = null; return; }
+  const id = SURVEY_PAGES[surveyPageIdx].id;
+  pageMs[id] = (pageMs[id] || 0) + Math.max(0, Date.now() - pageEnterTime);
+  pageEnterTime = null;
+}
+ 
+// ---- 題目建構 ----
+function radioScale(code, n, onPick){
+  const row = document.createElement("div");
+  row.className = `grid gap-1 pt-1`;
+  row.style.gridTemplateColumns = `repeat(${n}, minmax(0, 1fr))`;
+  for (let i = 1; i <= n; i++){
+    const label = document.createElement("label");
+    label.className = "flex flex-col items-center cursor-pointer";
+    const input = document.createElement("input");
+    input.type = "radio"; input.name = `S_${code}`; input.value = String(i);
+    input.className = "peer sr-only";
+    if (surveyAnswers[code] === i) input.checked = true;
+    input.addEventListener("change", () => onPick(i));
+    const box = document.createElement("div");
+    box.className = "w-8 h-8 rounded-lg flex items-center justify-center border border-slate-200 peer-checked:border-indigo-600 peer-checked:bg-indigo-600 peer-checked:text-white text-slate-700 font-bold text-xs";
+    box.textContent = String(i);
+    label.appendChild(input); label.appendChild(box);
+    row.appendChild(label);
+  }
+  return row;
+}
+function anchorRow(min, max){
+  const r = document.createElement("div");
+  r.className = "flex justify-between text-[10px] text-slate-400 px-1 gap-4";
+  const a = document.createElement("span"); a.textContent = `${min} (1)`;
+  const b = document.createElement("span"); b.className = "text-right"; b.textContent = `${max} (7)`;
+  r.appendChild(a); r.appendChild(b);
+  return r;
+}
+function card(code){
+  const c = document.createElement("div");
+  c.className = "p-3.5 rounded-2xl bg-white border border-slate-200 space-y-2";
+  c.dataset.q = code;
+  return c;
+}
+function qTitle(text){
+  const p = document.createElement("p");
+  p.className = "text-xs font-bold text-slate-800 leading-relaxed";
+  p.textContent = text;
+  return p;
+}
+function instructionBox(text){
+  const p = document.createElement("div");
+  p.className = "bg-indigo-50 border border-indigo-100 rounded-2xl p-3 text-xs text-indigo-950/80 font-medium leading-relaxed";
+  p.textContent = text;
+  return p;
+}
+function pick(code, v){ surveyAnswers[code] = v; markOk(code); saveSurveyDraft(); }
+function markOk(code){
+  const c = el("survey-form").querySelector(`[data-q="${code}"]`);
+  if (c) c.classList.remove("border-rose-400", "bg-rose-50");
+}
+ 
+function buildLikertPage(page){
+  const frag = document.createDocumentFragment();
+  frag.appendChild(instructionBox(page.instruction));
+  page.items.forEach((item, i) => {
+    const c = card(item.code);
+    c.appendChild(qTitle(`${i+1}. ${item.text}`));
+    c.appendChild(radioScale(item.code, 7, v => pick(item.code, v)));
+    c.appendChild(anchorRow(page.scale.min, page.scale.max));
+    frag.appendChild(c);
+  });
+  return frag;
+}
+function buildSemanticPage(page){
+  const frag = document.createDocumentFragment();
+  frag.appendChild(instructionBox(page.instruction));
+  page.items.forEach((item, i) => {
+    const c = card(item.code);
+    c.appendChild(qTitle(`${i+1}. ${item.text}`));
+    c.appendChild(radioScale(item.code, 7, v => pick(item.code, v)));
+    c.appendChild(anchorRow(item.min, item.max));
+    frag.appendChild(c);
+  });
+  return frag;
+}
+ 
+// 背景題：使用頻率選「從未使用」（選項 1）時，期間題自動記為「從未使用」、服務題自動記為「從未使用過」並隱藏；
+// 選擇其他頻率時，期間題的「從未使用」與服務題的「從未使用過」不可選。
+const NEVER = 1;
+function gateValue(q){ return q.gatedBy ? surveyAnswers[q.gatedBy] : undefined; }
+function applyGates(){
+  for (const s of BACKGROUND_SECTIONS){
+    for (const q of s.questions){
+      if (!q.gatedBy) continue;
+      const g = gateValue(q);
+      const c = el("survey-form").querySelector(`[data-q="${q.code}"]`);
+      if (!c) continue;
+      const never = g === NEVER;
+      c.classList.toggle("hidden", never || g == null);
+      if (never){
+        surveyAnswers[q.code] = q.type === "multi" ? ["never"] : NEVER;
+        if (q.type === "multi") surveyAnswers[`${q.code}_other`] = "";
+      } else if (g != null){
+        // 有使用經驗時，清除先前自動帶入的「從未使用」
+        if (q.type === "single" && surveyAnswers[q.code] === NEVER) delete surveyAnswers[q.code];
+        if (q.type === "multi" && Array.isArray(surveyAnswers[q.code])) {
+          surveyAnswers[q.code] = surveyAnswers[q.code].filter(v => v !== "never");
+        }
+      }
+      c.querySelectorAll("input").forEach(inp => {
+        const isNeverOpt = (q.type === "single" && inp.value === String(NEVER)) || (q.type === "multi" && inp.value === "never");
+        if (isNeverOpt) {
+          inp.disabled = g != null && !never;
+          inp.closest("label").classList.toggle("opacity-40", inp.disabled);
+        }
+        if (q.type === "single") inp.checked = surveyAnswers[q.code] === Number(inp.value);
+        if (q.type === "multi" && inp.type === "checkbox") inp.checked = (surveyAnswers[q.code] || []).includes(inp.value);
+      });
+      syncOtherField(q);
+    }
+  }
+}
+function syncOtherField(q){
+  if (q.type !== "multi") return;
+  const c = el("survey-form").querySelector(`[data-q="${q.code}"]`);
+  const box = c?.querySelector("input[type=text]");
+  if (!box) return;
+  const on = (surveyAnswers[q.code] || []).includes("other");
+  box.classList.toggle("hidden", !on);
+  if (!on) { box.value = ""; surveyAnswers[`${q.code}_other`] = ""; }
+}
+function buildBackgroundPage(){
+  const frag = document.createDocumentFragment();
+  for (const s of BACKGROUND_SECTIONS){
+    const h = document.createElement("p");
+    h.className = "text-sm font-bold text-slate-900 pt-2";
+    h.textContent = s.title;
+    frag.appendChild(h);
+    if (s.note) frag.appendChild(instructionBox(s.note));
+    for (const q of s.questions){
+      const c = card(q.code);
+      c.appendChild(qTitle(q.text));
+      const list = document.createElement("div");
+      list.className = "space-y-1.5 pt-1";
+      if (q.type === "single"){
+        q.options.forEach((label, idx) => {
+          const v = idx + 1;
+          const row = document.createElement("label");
+          row.className = "flex items-center gap-2 text-xs text-slate-700 cursor-pointer";
+          const inp = document.createElement("input");
+          inp.type = "radio"; inp.name = `S_${q.code}`; inp.value = String(v);
+          inp.checked = surveyAnswers[q.code] === v;
+          inp.addEventListener("change", () => {
+            pick(q.code, v);
+            if (q.gate) { applyGates(); saveSurveyDraft(); }
+          });
+          const t = document.createElement("span"); t.textContent = label;
+          row.appendChild(inp); row.appendChild(t);
+          list.appendChild(row);
+        });
+      } else {
+        q.options.forEach(opt => {
+          const row = document.createElement("label");
+          row.className = "flex items-center gap-2 text-xs text-slate-700 cursor-pointer";
+          const inp = document.createElement("input");
+          inp.type = "checkbox"; inp.value = opt.value;
+          inp.checked = (surveyAnswers[q.code] || []).includes(opt.value);
+          inp.addEventListener("change", () => {
+            let cur = new Set(surveyAnswers[q.code] || []);
+            if (inp.checked) {
+              if (opt.exclusive) cur = new Set([opt.value]);
+              else { cur.delete("never"); cur.add(opt.value); }
+            } else cur.delete(opt.value);
+            surveyAnswers[q.code] = [...cur];
+            list.querySelectorAll("input[type=checkbox]").forEach(x => x.checked = cur.has(x.value));
+            syncOtherField(q);
+            markOk(q.code);
+            saveSurveyDraft();
+          });
+          const t = document.createElement("span"); t.textContent = opt.label;
+          row.appendChild(inp); row.appendChild(t);
+          list.appendChild(row);
+          if (opt.other){
+            const box = document.createElement("input");
+            box.type = "text"; box.maxLength = 100;
+            box.className = "hidden w-full text-xs border border-slate-200 rounded-lg p-2 mt-1";
+            box.placeholder = "請填寫名稱";
+            box.value = surveyAnswers[`${q.code}_other`] || "";
+            box.addEventListener("input", () => { surveyAnswers[`${q.code}_other`] = box.value; markOk(q.code); saveSurveyDraft(); });
+            list.appendChild(box);
+          }
+        });
+      }
+      c.appendChild(list);
+      frag.appendChild(c);
+    }
+  }
+  return frag;
+}
+ 
+function renderSurveyPage(){
+  const form = el("survey-form");
+  el("survey-error").classList.add("hidden");
+  if (surveyPageIdx < 0){
+    el("survey-intro").classList.remove("hidden");
+    form.classList.add("hidden");
+    el("survey-footer").classList.add("hidden");
+    el("survey-progress").textContent = "";
+    return;
+  }
+  el("survey-intro").classList.add("hidden");
+  form.classList.remove("hidden");
+  el("survey-footer").classList.remove("hidden");
+  const page = SURVEY_PAGES[surveyPageIdx];
+  form.innerHTML = "";
+  if (page.type === "likert") form.appendChild(buildLikertPage(page));
+  else if (page.type === "semantic") form.appendChild(buildSemanticPage(page));
+  else { form.appendChild(buildBackgroundPage()); applyGates(); }
+  el("survey-progress").textContent = `第 ${surveyPageIdx+1} 頁 / 共 ${SURVEY_PAGES.length} 頁`;
+  el("btn-survey-prev").classList.toggle("invisible", surveyPageIdx === 0);
+  el("btn-survey-next").textContent = surveyPageIdx === SURVEY_PAGES.length - 1 ? "送出問卷" : "下一頁";
+  el("survey-scroll").scrollTop = 0;
+  window.scrollTo(0, 0);
+  startPageTimer();
+}
+ 
+// 回傳未完成的題目代碼（依畫面順序）
+function missingOnPage(page){
+  if (page.items) return page.items.filter(i => !Number.isInteger(surveyAnswers[i.code])).map(i => i.code);
+  const miss = [];
+  for (const s of BACKGROUND_SECTIONS){
+    for (const q of s.questions){
+      const v = surveyAnswers[q.code];
+      if (q.type === "single"){
+        if (!Number.isInteger(v)) miss.push(q.code);
+      } else {
+        const other = (surveyAnswers[`${q.code}_other`] || "").trim();
+        if (!Array.isArray(v) || v.length === 0 || (v.includes("other") && !other)) miss.push(q.code);
+      }
+    }
+  }
+  return miss;
+}
+function showMissing(codes){
+  codes.forEach(code => {
+    const c = el("survey-form").querySelector(`[data-q="${code}"]`);
+    if (c) c.classList.add("border-rose-400", "bg-rose-50");
+  });
+  const first = el("survey-form").querySelector(`[data-q="${codes[0]}"]`);
+  if (first) first.scrollIntoView({ block: "center", behavior: "smooth" });
+  el("survey-error").textContent = `尚有 ${codes.length} 題未完成，請填答標示的題目後再繼續。`;
+  el("survey-error").classList.remove("hidden");
+}
+ 
+function openSurvey(){
+  loadSurveyDraft();
+  el("survey-intro-text").textContent = SURVEY_INTRO;
+  show("screen-survey");
+  renderSurveyPage();
+}
+ 
+el("btn-survey-begin").addEventListener("click", () => {
+  if (surveyStartedAtMs == null) surveyStartedAtMs = Date.now();
+  surveyPageIdx = 0;
+  saveSurveyDraft();
+  renderSurveyPage();
+});
+el("btn-survey-prev").addEventListener("click", () => {
+  if (surveyPageIdx <= 0 || operationBusy) return;
+  stopPageTimer();
+  surveyPageIdx--;
+  saveSurveyDraft();
+  renderSurveyPage();
+});
+el("btn-survey-next").addEventListener("click", async () => {
+  if (operationBusy) return;
+  const page = SURVEY_PAGES[surveyPageIdx];
+  const miss = missingOnPage(page);
+  if (miss.length) { showMissing(miss); return; }
+  if (surveyPageIdx < SURVEY_PAGES.length - 1){
+    stopPageTimer();
+    surveyPageIdx++;
+    saveSurveyDraft();
+    renderSurveyPage();
+    return;
+  }
+  // 最後一頁：送出
+  const btn = el("btn-survey-next");
+  operationBusy = true; btn.disabled = true;
+  el("survey-error").classList.add("hidden");
+  stopPageTimer();
+  try {
+    const saved = await writeSurveyDoc("submitted");
+    clearSurveyDraft();
+    if (saved.status === "withdrawn") showWithdrawn(); else showMainDone();
+  } catch (err) {
+    console.warn("survey not saved", err);
+    startPageTimer();
+    el("survey-error").textContent = "儲存失敗，請檢查網路連線後再按一次「送出問卷」（您的答案已保留）。";
+    el("survey-error").classList.remove("hidden");
+  } finally { operationBusy = false; btn.disabled = false; }
+});
+ 
+// 寫入正式問卷紀錄；同一受測者只會有一筆（已存在則回傳既有紀錄，不覆寫）
+async function writeSurveyDoc(status){
+  return runTransaction(db, async tx => {
+    const snap = await tx.get(progressRef());
+    if (!snap.exists()) throw new Error("找不到作答進度。");
+    const d = snap.data();
+    if (d.phase !== "main" || d.completed !== true || d.withdrawn) throw new Error("目前無法提交問卷。");
+    const prior = await tx.get(surveyRef());
+    if (prior.exists()) return prior.data();
+    const base = {
+      ...identity(d), ownerUid: auth.currentUser.uid, surveyVersion: SURVEY_VERSION, status,
+      pageMs: { ...pageMs },
+      surveyMs: surveyStartedAtMs != null ? Math.max(0, Date.now() - surveyStartedAtMs) : null,
+      deviceInfo: getDeviceInfo(), timestamp: serverTimestamp()
+    };
+    let data;
+    if (status === "submitted") {
+      const answers = {};
+      for (const p of SURVEY_PAGES) if (p.items) for (const i of p.items) answers[i.code] = surveyAnswers[i.code];
+      for (const s of BACKGROUND_SECTIONS) for (const q of s.questions) {
+        answers[q.code] = surveyAnswers[q.code];
+        if (q.type === "multi") answers[`${q.code}_other`] = (surveyAnswers[`${q.code}_other`] || "").trim().slice(0, 100);
+      }
+      data = { ...base, ...answers };
+    } else {
+      data = { ...base, withdrawnAtPage: surveyPageIdx < 0 ? "intro" : SURVEY_PAGES[surveyPageIdx].id };
+    }
+    tx.set(surveyRef(), data);
+    return data;
+  });
+}
+ 
+el("feedback-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  if (operationBusy || PHASE !== "pretest") return;
+  const clarity = Number(new FormData(e.target).get("FEEDBACK_CLARITY"));
+  if (!Number.isInteger(clarity) || clarity < 1 || clarity > 5) return;
+  const oddSegmentNote = el("feedback-odd").value.trim().slice(0, 2000);
+  const otherNote = el("feedback-other").value.trim().slice(0, 2000);
+  const btn = el("btn-submit-feedback");
+  operationBusy = true;
+  btn.disabled = true;
+  el("feedback-submit-error").classList.add("hidden");
+  try {
+    const d = await runTransaction(db, async tx => {
+      const snap = await tx.get(progressRef());
+      if (!snap.exists()) throw new Error("找不到作答進度。");
+      const d = snap.data();
+      if (d.feedbackSubmitted) return d;
+      if (!d.completed || d.withdrawn) throw new Error("目前無法提交回饋。");
+      tx.set(ref("pretest_feedback", participantKey), {
+        ...identity(d), clarity, oddSegmentNote, otherNote,
+        deviceInfo: getDeviceInfo(), timestamp: serverTimestamp()
+      });
+      tx.update(progressRef(), { feedbackSubmitted: true });
+      return { ...d, feedbackSubmitted: true };
+    });
+    continueStudy(d);
+  } catch (err) {
+    console.warn("feedback not saved", err);
+    el("feedback-submit-error").classList.remove("hidden");
+  } finally { operationBusy = false; btn.disabled = false; }
+});
+ 
+async function boot(){
+  try {
+    if (!["pretest", "main"].includes(PHASE) || !RUN_RE.test(STUDY_RUN_ID)) throw new Error("施測連結不正確。");
+    await initFirebase();
+    participantKey = `${runKey}__${auth.currentUser.uid}`;
+    const prior = await getDocFromServer(progressRef());
+    if (prior.exists()) { continueStudy(prior.data()); return; }
+    const batch = await getDocFromServer(counterRef());
+    if (!batch.exists() || batch.data().open !== true) throw new Error("此批次尚未開放新受測者。");
+    if (batch.data().scriptVersion !== SCRIPT_VERSION) throw new Error("此批次的腳本版本不符，請聯絡研究者。");
+    if (PHASE === "main") {
+      el("intro-answer-text").textContent = "每段閱讀後都需要回答三題；五段讀完後，還有一份整體問卷與基本資料。本研究沒有標準答案，請依照您的第一印象填答。";
+      el("estimated-time-text").textContent = `全程（含整體問卷）預計約需 ${ESTIMATED_MAIN_MINUTES_LOW} 至 ${ESTIMATED_MAIN_MINUTES_HIGH} 分鐘。`;
+    } else {
+      el("estimated-time-text").textContent = `全程（含逐段評估）預計約需 ${ESTIMATED_MINUTES_LOW} 至 ${ESTIMATED_MINUTES_HIGH} 分鐘。`;
+    }
+    show("screen-intro");
+  } catch (err) {
+    console.warn("boot failed", err);
+    el("screen-noaccess").querySelector("p").textContent = `無法進入施測：${err.message}`;
+    show("screen-noaccess");
+  }
+}
+boot();
+ 
 </script>
+ 
 </body>
 </html>
-⋮⋮⋮⋮

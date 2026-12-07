@@ -201,6 +201,26 @@
       </div>
     </section>
 
+    <!-- 受測者進度清單：列出所有已開始的受測者（含尚未送出任何一段評估者） -->
+    <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <p class="text-sm font-bold text-slate-900">受測者進度清單</p>
+        <p id="progress-count" class="text-xs text-slate-500"></p>
+      </div>
+      <p class="text-xs text-slate-600">依上方篩選條件列出所有已同意並開始的受測者，包含尚未送出任何一段評估者。可在此查看代碼，或直接刪除單一受測者的全部資料。</p>
+      <div class="overflow-x-auto app-scroll">
+        <table class="w-full text-xs text-left whitespace-nowrap">
+          <thead class="bg-slate-50 text-slate-500">
+            <tr>
+              <th class="p-2">代碼</th><th class="p-2">階段</th><th class="p-2">批次</th><th class="p-2">主題</th>
+              <th class="p-2">順序組</th><th class="p-2">已完成段數</th><th class="p-2">狀態</th><th class="p-2">開始時間</th><th class="p-2">操作</th>
+            </tr>
+          </thead>
+          <tbody id="progress-body" class="divide-y divide-slate-100 font-mono"></tbody>
+        </table>
+      </div>
+    </div>
+
     <!-- 依代碼刪除單一受測者資料（供受測者申請刪除時使用） -->
     <div class="bg-rose-50 border border-rose-200 rounded-2xl p-4 space-y-3">
       <div>
@@ -458,6 +478,48 @@ function renderAll(){
   renderFeedbackList(getFilteredFeedback());
   renderDetailTable(responses);
   renderSurveySummary(progress);
+  renderProgressList(progress);
+}
+
+// ===== 受測者進度清單 =====
+function renderProgressList(progress){
+  const tbody = el("progress-body");
+  tbody.replaceChildren();
+  el("progress-count").textContent = `共 ${progress.length} 人`;
+  if (progress.length === 0){
+    const tr = document.createElement("tr");
+    const td = el_("td", "p-3 text-center text-slate-400", "尚無符合條件的受測者");
+    td.colSpan = 9; tr.appendChild(td); tbody.appendChild(tr);
+    return;
+  }
+  const answered = new Map();
+  for (const r of allResponses) answered.set(r.participantKey, (answered.get(r.participantKey) ?? 0) + 1);
+  const surveyDone = new Set(allSurvey.filter(x => x.status === "submitted").map(x => x.participantKey ?? x.id));
+  const feedbackDone = new Set(allFeedback.map(x => x.participantKey ?? x.id));
+  const sorted = [...progress].sort((a,b) => (asDate(b.startedAt)?.getTime() ?? 0) - (asDate(a.startedAt)?.getTime() ?? 0));
+  sorted.forEach(p => {
+    const n = answered.get(p.participantKey) ?? 0;
+    let status;
+    if (p.withdrawn) status = "已停止參與";
+    else if (p.completed !== true) status = "進行中";
+    else if (p.phase === "main") status = surveyDone.has(p.participantKey) ? "問卷已送出" : "五段完成，問卷未送出";
+    else status = feedbackDone.has(p.participantKey) ? "回饋已送出" : "五段完成，回饋未送出";
+    const tr = document.createElement("tr");
+    tr.appendChild(el_("td", "p-2 font-bold", p.participantId || "-"));
+    tr.appendChild(el_("td", "p-2", p.phase === "pretest" ? "前測" : p.phase === "main" ? "正式" : (p.phase || "-")));
+    tr.appendChild(el_("td", "p-2", p.studyRunId || "-"));
+    tr.appendChild(el_("td", "p-2", p.group || "-"));
+    tr.appendChild(el_("td", "p-2", p.orderKey || "-"));
+    tr.appendChild(el_("td", "p-2", `${n} / 5`));
+    tr.appendChild(el_("td", "p-2 " + (p.withdrawn ? "text-rose-500" : p.completed === true ? "text-emerald-600" : "text-amber-600"), status));
+    tr.appendChild(el_("td", "p-2 text-slate-400", formatTimestamp(p.startedAt)));
+    const td = document.createElement("td"); td.className = "p-2";
+    const btn = el_("button", "text-[11px] bg-rose-600 hover:bg-rose-700 text-white rounded px-2 py-1", "刪除");
+    btn.type = "button";
+    btn.addEventListener("click", () => deleteParticipant(p.phase, p.studyRunId, String(p.participantId || "").toUpperCase()));
+    td.appendChild(btn); tr.appendChild(td);
+    tbody.appendChild(tr);
+  });
 }
 
 // 建立一個 <tag>，並以 textContent 安全地放入資料庫取得的文字（絕不使用 innerHTML 組字串），
@@ -825,10 +887,14 @@ el("btn-batch-create").addEventListener("click", () => manageBatch("create"));
 el("btn-batch-open").addEventListener("click", () => manageBatch("open"));
 el("btn-batch-close").addEventListener("click", () => manageBatch("close"));
 
-el("btn-single-delete").addEventListener("click", async () => {
-  if (adminBusy) return;
+el("btn-single-delete").addEventListener("click", () => {
   const phase = el("filter-phase").value, run = el("filter-run").value;
   const code = el("single-delete-code").value.trim().toUpperCase();
+  deleteParticipant(phase, run, code);
+});
+
+async function deleteParticipant(phase, run, code){
+  if (adminBusy) return;
   if (!phase || !run || !/^[A-Z0-9]{6}$/.test(code)) { toast("請指定階段與批次，再輸入六碼。"); return; }
   adminBusy = true;
   try {
@@ -863,7 +929,7 @@ el("btn-single-delete").addEventListener("click", async () => {
     await loadData();
   } catch (err) { toast(err.message); }
   finally { adminBusy = false; }
-});
+}
 
 </script>
 </body>

@@ -105,7 +105,16 @@
       至少一筆完成狀態與五段有效答案的核對結果不一致，請核對批次與明細。
     </p>
     <p id="stat-survey" class="text-xs text-slate-600 bg-white border border-slate-200 rounded-xl px-3 py-2"></p>
-    <p id="stat-age" class="text-xs text-slate-600 bg-white border border-slate-200 rounded-xl px-3 py-2 leading-relaxed"></p>
+    <div class="bg-white border border-slate-200 rounded-xl px-3 py-3 space-y-3">
+      <p id="stat-age-title" class="text-xs font-bold text-slate-700"></p>
+      <div id="stat-age-bars" class="flex gap-2"></div>
+      <div class="flex flex-wrap gap-3 text-[10px] text-slate-500">
+        <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-sm bg-indigo-500"></span>18～34 歲</span>
+        <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-sm bg-teal-500"></span>35～54 歲</span>
+        <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-sm bg-amber-500"></span>55 歲以上</span>
+      </div>
+      <p id="stat-age" class="text-xs text-slate-600 leading-relaxed"></p>
+    </div>
 
     <!-- 各情境分派人數 -->
     <div class="bg-white rounded-2xl border border-slate-200 p-4">
@@ -436,10 +445,24 @@ function renderSurveySummary(progress){
   const labels = ["18～24 歲","25～34 歲","35～44 歲","45～54 歲","55～64 歲","65 歲以上"];
   const n = labels.map((_, i) => valid.filter(r => r.BG7 === i + 1).length);
   const young = n[0] + n[1], middle = n[2] + n[3], older = n[4] + n[5];
+  el("stat-age-title").textContent = `年齡分布（已送出且通過注意力檢核，共 ${valid.length} 份）`;
+  const bars = el("stat-age-bars");
+  bars.replaceChildren();
+  const colors = ["bg-indigo-500","bg-indigo-500","bg-teal-500","bg-teal-500","bg-amber-500","bg-amber-500"];
+  const max = Math.max(1, ...n);
+  labels.forEach((l, i) => {
+    const col = el_("div", "flex-1 text-center min-w-0");
+    col.appendChild(el_("p", "text-xs font-bold text-slate-700 mb-1", String(n[i])));
+    const outer = el_("div", "h-24 bg-slate-100 rounded-lg flex items-end overflow-hidden");
+    const inner = el_("div", `w-full ${colors[i]} rounded-t-lg transition-all`);
+    inner.style.height = Math.round(n[i] / max * 100) + "%";
+    outer.appendChild(inner);
+    col.appendChild(outer);
+    col.appendChild(el_("p", "text-[10px] text-slate-400 mt-1 leading-tight", l));
+    bars.appendChild(col);
+  });
   el("stat-age").textContent =
-    `年齡分布（已送出且通過注意力檢核，共 ${valid.length} 份）：` +
-    labels.map((l, i) => `${l} ${n[i]}`).join("、") +
-    `。分析用三組：18～34 歲 ${young}、35～54 歲 ${middle}、55 歲以上 ${older}` +
+    `分析用三組：18～34 歲 ${young}、35～54 歲 ${middle}、55 歲以上 ${older}` +
     `；若合併為兩組：18～34 歲 ${young}、35 歲以上 ${middle + older}。`;
 }
 

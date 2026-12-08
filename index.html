@@ -525,6 +525,21 @@ async function assignParticipant(){
   });
 }
  
+// 多位受測者幾乎同時按下開始時，彼此讀到的分派人數可能已過時，Firestore 規則會拒絕較晚送出的那一筆
+// （permission-denied）。被拒絕的交易不會留下任何資料，因此自動以最新的分派人數重試數次。
+async function assignWithRetry(){
+  const delays = [600, 1200, 2000, 3000];
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await assignParticipant();
+    } catch (err) {
+      if (err?.code !== "permission-denied" || attempt >= delays.length) throw err;
+      console.warn(`assignment retry ${attempt + 1}`, err);
+      await new Promise(r => setTimeout(r, delays[attempt] + Math.floor(Math.random() * 600)));
+    }
+  }
+}
+
 // ============ 4. 畫面渲染 ============
 function bubble(speaker, text){
   const isUser = speaker === "user";
@@ -616,10 +631,12 @@ el("consent-checkbox").addEventListener("change", (e) => {
 el("btn-start").addEventListener("click", async () => {
   if (!el("consent-checkbox").checked || operationBusy) return;
   operationBusy = true;
+  const startLabel = el("btn-start").textContent;
   el("btn-start").disabled = true;
+  el("btn-start").textContent = "處理中，請稍候…";
   el("consent-checkbox").disabled = true;
   try {
-    continueStudy(await assignParticipant());
+    continueStudy(await assignWithRetry());
   } catch (err) {
     console.warn("assignment failed", err);
     toast(err.code === "permission-denied"
@@ -627,6 +644,7 @@ el("btn-start").addEventListener("click", async () => {
       : err.message);
   } finally {
     operationBusy = false;
+    el("btn-start").textContent = startLabel;
     el("consent-checkbox").disabled = false;
     el("btn-start").disabled = !el("consent-checkbox").checked;
   }

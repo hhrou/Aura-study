@@ -4,7 +4,11 @@
 // 修改內容請只在此檔進行，不要動 index.html 的邏輯
 // ============================================================
 
-export const SCRIPT_VERSION = "pretest_v1_2026-11-11";
+// 版本紀錄：
+// pretest_v1_2026-11-11：前測版本（AGE-MC 題目為「我覺得 Aura 能夠做出有意圖的決定。」）
+// v2_2026-12-09_AGEMC-revised：依前測文字回饋修訂 AGE-MC 措辭為「我覺得 Aura 能夠有目的地做出決定。」；
+//   對話腳本、互動類型、分派順序與其他題項皆未更動。
+export const SCRIPT_VERSION = "v2_2026-12-09_AGEMC-revised";
 
 // 三種生活主題
 export const SCENARIO_GROUPS = {

@@ -5,7 +5,10 @@
 // 題項依據：第三章表 3-8（PE、PA、PC、ATT、ITU）與表 3-9（背景題）。
 // ============================================================
 
-export const SURVEY_VERSION = "main_v1_2026-12-04";
+// 版本紀錄：
+// main_v1_2026-12-04：正式問卷初版。
+// main_v2_2026-12-20：BG2、BG5 題幹改為「第一次使用至今」，以明確定義使用期間；選項與其他題目皆未更動。
+export const SURVEY_VERSION = "main_v2_2026-12-20";
 
 // 作答尺度端點
 const AGREE = { min: "非常不同意", max: "非常同意" };          // PC、ITU
@@ -56,7 +59,7 @@ export const SURVEY_PAGES = [
   {
     id: "att",
     type: "semantic",
-    // 第三章目前未寫 ATT 的作答說明，此句為暫擬，定案後請同步寫入第三章。
+    // 作答說明與第三章第四節「（四）AI 陪伴使用態度」所列相同。
     instruction: "請根據您剛才閱讀的五段對話，評估您對於使用 Aura 作為 AI Companion 的整體看法。",
     items: [
       { code: "ATT1", text: "使用 Aura 作為 AI Companion 是一個……", min: "非常不好的想法", max: "非常好的想法" },
@@ -89,7 +92,7 @@ export const BACKGROUND_SECTIONS = [
     note: "本研究所稱 AI Companion，是指主要用於陪伴、情感互動、日常聊天或建立持續互動關係的 AI 聊天服務。請依參與本研究前的實際使用經驗作答，本次閱讀 Aura 對話不列入計算。",
     questions: [
       { code: "BG1", type: "single", text: "您平均多久使用一次 AI Companion？", options: FREQ, gate: true },
-      { code: "BG2", type: "single", text: "您使用 AI Companion 的經驗大約有多久？", options: DURATION, gatedBy: "BG1" },
+      { code: "BG2", type: "single", text: "您第一次使用 AI Companion 至今大約多久？（即使中間曾停止使用，也請以第一次使用的時間計算）", options: DURATION, gatedBy: "BG1" },
       {
         code: "BG3", type: "multi", text: "您曾使用過哪些 AI Companion？（可複選）", gatedBy: "BG1",
         options: [
@@ -106,7 +109,7 @@ export const BACKGROUND_SECTIONS = [
     note: "本研究所稱生成式 AI 工具，是指能依使用者輸入產生文字、圖片、程式碼或其他內容的 AI 工具，例如 ChatGPT、Gemini、Claude 等。請依參與本研究前的實際使用經驗作答。",
     questions: [
       { code: "BG4", type: "single", text: "您平均多久使用一次生成式 AI 工具？", options: FREQ, gate: true },
-      { code: "BG5", type: "single", text: "您使用生成式 AI 工具的經驗大約有多久？", options: DURATION, gatedBy: "BG4" },
+      { code: "BG5", type: "single", text: "您第一次使用生成式 AI 工具至今大約多久？（即使中間曾停止使用，也請以第一次使用的時間計算）", options: DURATION, gatedBy: "BG4" },
       {
         code: "BG6", type: "multi", text: "您曾使用過哪些生成式 AI 工具？（可複選）", gatedBy: "BG4",
         options: [
